@@ -10,12 +10,10 @@ NDSharp had no roadmap of its own; its plan lived in the suite roadmap. This is 
 - Gate: green. Contour notebook runs in JupyterSharp through the PySharp kernel.
 - MIT; `THIRD-PARTY-NOTICES.md` packed with `NDSharp.Plot`.
 
-## Language common core — step 0 (partial, source branch)
+## One typed array (2026-12-12)
 
-Typed `ArrayView<T>` and zero-copy NDArray round-trip adapters are implemented.
-Metadata is snapshotted and reachable storage validated. MatSharp/PySharp adapters,
-their baseline suites and the complete ecosystem gate remain pending. No package
-was produced or published; source version is 2.8.1-net11-preview.2.
+`ArrayView<T>` and the old `NDSharp.NDArray<T>` are gone; `MathemaSharp.Arrays.NDArray<T>` replaces both (`AsTyped`, `FromTyped`). Next: NDSharp
+delegates shapes, elementwise operations, reductions and products to it (phase 5 of `ARRAYS-PLAN.md` in MathemaSharp).
 
 ## Next
 

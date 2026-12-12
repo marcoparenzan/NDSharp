@@ -1,4 +1,5 @@
 using System.Numerics;
+using MathemaSharp.Arrays;
 using MathemaSharp.LinearAlgebra;
 using NDSharp;
 
@@ -12,11 +13,11 @@ public static class TypedLinearAlgebraBridge
     {
         ArgumentNullException.ThrowIfNull(array);
         if (array.Rank != 2) throw new ArgumentException("Expected rank two.", nameof(array));
-        var shape = array.Shape;
+        int rows = array.Shape[0], columns = array.Shape[1];
         var values = array.ToArray();
-        var matrix = new T[shape[0], shape[1]];
-        for (int i = 0; i < shape[0]; i++)
-            for (int j = 0; j < shape[1]; j++) matrix[i, j] = values[i * shape[1] + j];
+        var matrix = new T[rows, columns];
+        for (int i = 0; i < rows; i++)
+            for (int j = 0; j < columns; j++) matrix[i, j] = values[i * columns + j];
         return matrix;
     }
 
@@ -24,11 +25,7 @@ public static class TypedLinearAlgebraBridge
     public static NDArray<T> ToTypedNDArray<T>(this T[,] matrix) where T : INumber<T>
     {
         ArgumentNullException.ThrowIfNull(matrix);
-        var values = new T[matrix.Length];
-        int columns = matrix.GetLength(1);
-        for (int i = 0; i < matrix.GetLength(0); i++)
-            for (int j = 0; j < columns; j++) values[i * columns + j] = matrix[i, j];
-        return new NDArray<T>(values.AsSpan(), matrix.GetLength(0), columns);
+        return NDArray<T>.From(matrix);
     }
 
     /// <summary>Creates the existing reusable LU factorization from a copied view.</summary>

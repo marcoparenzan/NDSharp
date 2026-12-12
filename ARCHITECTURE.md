@@ -47,16 +47,13 @@ artifacts/                local NuGet package output
 
 Documentation lives at the repository root. There is no standalone executable or deployment pipeline in the current tree. Each companion library references `NDSharp`; the core does not reference the companions.
 
-## Typed view contract (language-common-core step 0, partial)
+## The two faces of an array
 
-`ArrayView<T>` is a BCL-only generic view in the NDSharp core. It copies shape and
-stride metadata, not elements. Signed and broadcast strides are validated against
-buffer bounds; rank-zero means a scalar, any zero dimension means an empty view.
-The ref indexer is zero-based with no negative-index convention. Shared writes
-require external synchronization. Numeric values are never converted or normalized.
-NDArray adapters require exact CLR storage types and explicit dtype on import,
-preserving temporal and complex dtype distinctions. Import shares the buffer but
-does not preserve NDArray Base/Tag wrapper identity. This is not a language adapter.
+`NDArray` (here) decides its element type at run time; `NDArray<T>` (`MathemaSharp.Arrays`) has it in the type. They share one memory model: a CLR
+`T[]`, shape, signed element strides and offset, so `AsTyped<T>` and `FromTyped` copy nothing and writes are seen by both. `T` must be the CLR
+storage type; the dtype is given explicitly on the way back, because dates and the two complex dtypes share CLR types. `Base`/`Tag` identity is not
+carried across. The plan under which the dynamic array delegates its operations to the typed one is `ARRAYS-PLAN.md` in MathemaSharp; today it
+still runs its own loops and the kernels.
 
 ## Array model
 

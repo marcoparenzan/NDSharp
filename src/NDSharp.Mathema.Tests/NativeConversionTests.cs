@@ -1,4 +1,5 @@
 using System.Numerics;
+using MathemaSharp.Arrays;
 using NDSharp.Mathema;
 using NDSharp;
 
@@ -13,10 +14,10 @@ public class NativeConversionTests
         Decimal128[] values = [Decimal128.One, delta];
         var array = values.ToTypedNDArray();
         Assert.Equal(values, array.ToVector());
-        Assert.Equal(delta, array.Sum() - Decimal128.One);
-        Assert.Equal(delta, array.Dot(new NDArray<Decimal128>(new Decimal128[] { Decimal128.One, Decimal128.One }, 2)) - Decimal128.One);
-        var matrix = new NDArray<Decimal128>(values, 1, 2);
-        var column = new NDArray<Decimal128>(new Decimal128[] { Decimal128.One, Decimal128.One }, 2, 1);
+        Assert.Equal(delta, array.Sum().Item - Decimal128.One);
+        Assert.Equal(delta, array.MatMul(NDArray<Decimal128>.Vector(Decimal128.One, Decimal128.One)).Item - Decimal128.One);
+        var matrix = NDArray<Decimal128>.From(values, 1, 2);
+        var column = NDArray<Decimal128>.From([Decimal128.One, Decimal128.One], 2, 1);
         Assert.Equal(delta, matrix.MatMul(column)[0, 0] - Decimal128.One);
     }
 
@@ -32,14 +33,14 @@ public class NativeConversionTests
         T[] values = [T.One, T.CreateChecked(2), T.CreateChecked(3)];
         var array = values.ToTypedNDArray();
         Assert.Equal(values, array.ToVector());
-        Assert.Equal(T.CreateChecked(6), array.Sum());
-        Assert.Equal(T.CreateChecked(12), array.Add(array).Sum());
-        Assert.Equal(T.CreateChecked(14), array.Dot(array));
-        var matrix = new NDArray<T>(values, 1, 3);
+        Assert.Equal(T.CreateChecked(6), array.Sum().Item);
+        Assert.Equal(T.CreateChecked(12), (array + array).Sum().Item);
+        Assert.Equal(T.CreateChecked(14), array.MatMul(array).Item);
+        var matrix = NDArray<T>.From(values, 1, 3);
         Assert.Equal(T.CreateChecked(14), matrix.MatMul(matrix.Transpose())[0, 0]);
-        var reversed = array.Slice(0, 2, 3, -1);
+        var reversed = array.View(Selector.Slice(step: -1));
         Assert.Equal(new T[] { T.CreateChecked(3), T.CreateChecked(2), T.One }, reversed.ToVector());
-        var broadcast = reversed.Add(new NDArray<T>(new T[] { T.One }));
+        var broadcast = reversed + NDArray<T>.Vector(T.One);
         Assert.Equal(new T[] { T.CreateChecked(4), T.CreateChecked(3), T.CreateChecked(2) }, broadcast.ToArray());
     }
 

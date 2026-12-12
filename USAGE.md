@@ -1,14 +1,21 @@
 # Usage
 
-## Typed strided views (source branch)
+## Typed arrays
 
-Use a project reference to the source checkout; no new package is available for
-this API. Call `array.AsArrayView<double>()` for exact double storage, then
-`NDArray.FromArrayView(view, array.DType)` to share it back without copying values.
-`view[0, 1] = 3.0` writes into the original buffer. Metadata is snapshotted, strides
-are in elements, and negative/zero strides are supported. Indices are zero-based
-and must be nonnegative. This does not yet provide MatSharp/PySharp adapters.
+`array.AsTyped<double>()` gives the `NDArray<double>` of `MathemaSharp.Arrays` over the same storage; `NDArray.FromTyped(typed, array.DType)`
+goes back. Nothing is copied: `typed[0, 1] = 3.0` writes into the original array. `T` must be the storage type of the dtype.
 
+```csharp
+using MathemaSharp.Arrays;
+
+var a = np.Reshape(np.Arange(0, 6), 2, 3);
+var typed = a.AsTyped<long>();
+var total = typed.Sum([0]);                       // NDArray<long>: 3, 5, 7
+var back = NDArray.FromTyped(total, DType.Int64);
+```
+
+Coming from the removed types: `AsArrayView<T>` is `AsTyped<T>`; `FromArrayView` is `FromTyped`; on the old `NDArray<T>`, `Add` is `+`,
+`Dot` is `MatMul(...).Item`, `Sum()` is `Sum().Item` and `Slice(axis, start, length, step)` is `View` with a `Selector`.
 
 ## Installation
 

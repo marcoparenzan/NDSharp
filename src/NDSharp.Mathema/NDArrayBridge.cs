@@ -1,4 +1,5 @@
 using System.Numerics;
+using MathemaSharp.Arrays;
 using NDSharp;
 
 namespace NDSharp.Mathema;
@@ -132,7 +133,7 @@ public static class NDArrayBridge
     public static NDArray<T> ToTypedNDArray<T>(this T[] values) where T : INumber<T>
     {
         ArgumentNullException.ThrowIfNull(values);
-        return new NDArray<T>(values.AsSpan(), values.Length);
+        return NDArray<T>.Vector(values);
     }
 
     /// <summary>Copies a rank-one typed array in logical order, without dtype conversion.</summary>

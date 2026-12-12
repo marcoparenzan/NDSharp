@@ -1,4 +1,5 @@
 using System.Numerics;
+using MathemaSharp.Arrays;
 using NDSharp.Mathema;
 using NDSharp;
 
@@ -29,8 +30,8 @@ public class TypedLinearAlgebraTests
     [Fact] public void ViewsAreCopiedInLogicalOrder()
     {
         var source = new double[,] { { 99, 2, 0 }, { 99, 0, 4 } }.ToTypedNDArray();
-        var matrix = source.Slice(1, 1, 2).Transpose();
-        var rhs = new double[] { 8, 2 }.ToTypedNDArray().Slice(0, 1, 2, -1);
+        var matrix = source.View(.., 1..3).Transpose();
+        var rhs = new double[] { 8, 2 }.ToTypedNDArray().View(Selector.Slice(step: -1));
         Assert.Equal(new double[] { 1, 2 }, matrix.FactorizeLu().Solve(rhs).ToVector());
         var copied = matrix.ToMatrix(); copied[0, 0] = 100;
         Assert.Equal(2, source[0, 1]);
