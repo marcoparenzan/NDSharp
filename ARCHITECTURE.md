@@ -52,16 +52,22 @@ Documentation lives at the repository root. There is no standalone executable or
 `NDArray` (here) decides its element type at run time; `NDArray<T>` (`MathemaSharp.Arrays`) has it in the type. They share one memory model: a CLR
 `T[]`, shape, signed element strides and offset, so `AsTyped<T>` and `FromTyped` copy nothing and writes are seen by both. `T` must be the CLR
 storage type; the dtype is given explicitly on the way back, because dates and the two complex dtypes share CLR types. `Base`/`Tag` identity is not
-carried across. The plan under which the dynamic array delegates its operations to the typed one is `ARRAYS-PLAN.md` in MathemaSharp; today it
-still runs its own loops and the kernels.
+carried across.
+
+The dynamic array computes nothing on its own that the typed one can do: an operation checks dtypes and shapes as NumPy does (with NumPy's
+messages), finds the element type once (`Dispatch`, one visitor per Generic Math constraint) and calls `MathemaSharp.Arrays`. Operands are
+passed as temporary typed views that share the shape and stride arrays (`Operand<T>`, `Result`; `Arrays` declares
+`InternalsVisibleTo("NDSharp")`, so the two packages are released together). What stays here: promotion and NEP 50 weak scalars, casting
+rules, `bool` arithmetic, dates, `complex64` storage, printing, exceptions and the `np.*` surface. The plan is `ARRAYS-PLAN.md` in
+MathemaSharp.
 
 ## Array model
 
 `NDArray` holds a typed CLR array buffer together with a dtype, shape, element strides, and offset. Strides are expressed in **elements**, not bytes. This allows slices and other views to reuse backing storage without allocating a full copy. Arrays expose rank, size, and contiguity information.
 
-`DType` and related helpers describe numeric types and promotion/casting rules. The `np` partial class forms the NumPy-shaped public facade, split into creation, shape operations, elementwise operations, products, statistics, and linear algebra files. Implementation helpers handle broadcasting, indexing, assignment, casting, and row traversal.
+`DType` and related helpers describe numeric types and promotion/casting rules. The `np` partial class forms the NumPy-shaped public facade, split into creation, shape operations, elementwise operations, products, statistics, and linear algebra files. Implementation helpers handle broadcasting, indexing, assignment and casting.
 
-The core also contains complex and temporal operations, reduction kernels, FFT, eigendecomposition, and PCG64-based random generation. Its only reference is the BCL-only `MathemaSharp.Kernels` project (`KernelPath`, added 2026-11-06: the reductions and scans `sum prod max min mean var std cumsum cumprod` run on it; the engine in `Reduce.cs` keeps float16, complex, temporal dtypes and the other functions); it has no external package references and no Python runtime dependency. Some implementation paths use unsafe code; the project explicitly enables it.
+The core also contains complex and temporal operations, FFT, eigendecomposition, and PCG64-based random generation. It references the BCL-only projects `MathemaSharp.Arrays` (loops and views), `MathemaSharp.Kernels` (FFT and the kernels under `Arrays`) and `MathemaSharp.LinearAlgebra`; `KernelPath` takes reductions, order statistics, scans and sorting to `Arrays`. It has no external package references and no Python runtime dependency. Some implementation paths use unsafe code; the project explicitly enables it.
 
 Views are an ownership consideration: consumers should not assume a new array-shaped result always owns independent storage. `Copy()` provides an explicit isolation boundary.
 
