@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See the LICENSE file in the project
 // root for full license information.
 
+using System.Numerics;
 using NDSharp;
 
 namespace NDSharp.Frame;
@@ -85,11 +86,18 @@ public static class FrameOps
     public static Column Clip(Column c, double? lo, double? hi)
     {
         if (c.Kind == Kind.Int && (lo is null || lo == Math.Floor(lo.Value)) && (hi is null || hi == Math.Floor(hi.Value)))
-            return Column.FromLongs(c.Longs.Select(x => lo is double l && x < l ? (long)l : hi is double h && x > h ? (long)h : x).ToArray(), c.Num!.Value);
+            {
+            long? low = lo is double a ? (long)a : null, high = hi is double b ? (long)b : null;
+            return Column.FromLongs(c.Longs.Select(x => Clipped(x, low, high)).ToArray(), c.Num!.Value);
+        }
         if (!Reduce.IsNumeric(c) || c.Kind == Kind.Bool) throw new FrameException("clip needs a numeric column", "TypeError");
         var v = c.Kind == Kind.Int ? c.Longs.Select(x => (double)x).ToArray() : c.Doubles;
-        return Column.FromDoubles(v.Select(x => double.IsNaN(x) ? x : lo is double l && x < l ? l : hi is double h && x > h ? h : x).ToArray(), c.Kind == Kind.Float ? c.Num!.Value : DType.Float64);
+        return Column.FromDoubles(v.Select(x => Clipped(x, lo, hi)).ToArray(), c.Kind == Kind.Float ? c.Num!.Value : DType.Float64);
     }
+
+    // a NaN compares false with any bound and stays
+    private static T Clipped<T>(T x, T? low, T? high) where T : struct, INumber<T> =>
+        low is T l && x < l ? l : high is T h && x > h ? h : x;
 
     public static Column Round(Column c, int decimals)
     {

@@ -139,42 +139,30 @@ public static class Window
     /// <summary>Ranks of the values (NaN stays NaN). Methods: average, min, max, first, dense.</summary>
     public static Column Rank(Column c, string method, bool ascending, bool pct, string naOption = "keep")
     {
+        var tie = method switch
+        {
+            "average" => RankMethod.Average,
+            "min" => RankMethod.Min,
+            "max" => RankMethod.Max,
+            "first" => RankMethod.First,
+            "dense" => RankMethod.Dense,
+            _ => throw new FrameException($"{method} is not a valid function for rank"),
+        };
         int n = c.Length;
-        var order = FrameOps.SortPositions(new[] { c }, new[] { ascending }, true);
-        var valid = order.Where(i => !c.IsNa(i)).ToArray();
+        var valid = FrameOps.SortPositions(new[] { c }, new[] { ascending }, true).Where(i => !c.IsNa(i)).ToArray();
+        // as in pandas, missing values placed first or last are one more group of ties
+        var missing = naOption is "top" or "bottom" ? Enumerable.Range(0, n).Where(c.IsNa).ToArray() : Array.Empty<int>();
+        int[] order = naOption == "top" ? [.. missing, .. valid] : [.. valid, .. missing];
+        var starts = new bool[order.Length];
+        for (int k = 0; k < order.Length; k++)
+            starts[k] = k == 0 || c.IsNa(order[k]) != c.IsNa(order[k - 1]) || !c.IsNa(order[k]) && !Same(c, order[k - 1], order[k]);
         var res = new double[n];
-        for (int i = 0; i < n; i++) res[i] = double.NaN;
-        int pos = 0;
-        double dense = 0;
-        while (pos < valid.Length)
-        {
-            int end = pos + 1;
-            while (end < valid.Length && Same(c, valid[pos], valid[end])) end++;
-            dense++;
-            for (int k = pos; k < end; k++)
-            {
-                res[valid[k]] = method switch
-                {
-                    "average" => (pos + 1 + end) / 2.0,
-                    "min" => pos + 1,
-                    "max" => end,
-                    "first" => k + 1,
-                    "dense" => dense,
-                    _ => throw new FrameException($"{method} is not a valid function for rank"),
-                };
-            }
-            pos = end;
-        }
-        if (naOption is "top" or "bottom")
-        {
-            var nas = Enumerable.Range(0, n).Where(c.IsNa).ToArray();
-            if (naOption == "top") { for (int i = 0; i < n; i++) if (!double.IsNaN(res[i])) res[i] += nas.Length; for (int k = 0; k < nas.Length; k++) res[nas[k]] = method == "average" ? (1 + nas.Length) / 2.0 : method == "first" ? k + 1 : 1; }
-            else for (int k = 0; k < nas.Length; k++) res[nas[k]] = method == "average" ? valid.Length + (1 + nas.Length) / 2.0 : method == "first" ? valid.Length + k + 1 : valid.Length + 1;
-        }
+        Array.Fill(res, double.NaN);
+        int groups = Statistics.Rank<double>(order, starts, res, tie);
         if (pct)
         {
-            double denom = method == "dense" ? dense : res.Count(x => !double.IsNaN(x));
-            for (int i = 0; i < n; i++) if (!double.IsNaN(res[i])) res[i] /= denom;
+            double denominator = tie == RankMethod.Dense ? groups : order.Length;
+            for (int i = 0; i < n; i++) res[i] /= denominator;
         }
         return c.Nullable ? Column.MakeNullable(Column.FromDoubles(res), res.Select(double.IsNaN).ToArray()) : Column.FromDoubles(res);
     }

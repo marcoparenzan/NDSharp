@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See the LICENSE file in the project
 // root for full license information.
 
+using System.Numerics;
+using MathemaSharp.Kernels;
 using NDSharp;
 
 namespace NDSharp.Frame;
@@ -229,6 +231,35 @@ public static class Reduce
         return np.Percentile(NDArray.FromArray(v), NDArray.Scalar(q), null, false, true).GetDouble(0);
     }
 
+    private static ScanOp Operation(string name) => name switch
+    {
+        "cumsum" => ScanOp.Sum,
+        "cumprod" => ScanOp.Product,
+        "cummax" => ScanOp.Max,
+        _ => ScanOp.Min,
+    };
+
+    // pandas' running reductions: a missing value stays missing; it is passed over, or without skipna everything after it is missing too
+    private static T[] Running<T>(ReadOnlySpan<T> values, Func<T, bool> missing, T absent, bool skipna, ScanOp op) where T : INumber<T>
+    {
+        var result = new T[values.Length];
+        var present = new T[values.Length];
+        var positions = new int[values.Length];
+        int count = 0;
+        for (int i = 0; i < values.Length; i++)
+        {
+            result[i] = absent;
+            if (!missing(values[i])) { present[count] = values[i]; positions[count++] = i; }
+            else if (!skipna) break;
+        }
+        Scans.Scan<T>(present.AsSpan(0, count), Lane.Flat(count), present.AsSpan(0, count), op);
+        for (int k = 0; k < count; k++) result[positions[k]] = present[k];
+        // past the first missing value, without skipna
+        for (int i = 0; i < values.Length; i++)
+            if (missing(values[i]) && !skipna) { result.AsSpan(i).Fill(absent); break; }
+        return result;
+    }
+
     public static Column Cumulative(string name, Column c, bool skipna = true)
     {
         if (c.Nullable)
@@ -251,41 +282,17 @@ public static class Reduce
         {
             bool ok = name is "cummax" or "cummin" || c.Kind == Kind.Timedelta && name == "cumsum";
             if (!ok) throw new FrameException($"Cannot perform reduction '{name}' with non-numeric dtype", "TypeError");
-            var tk = new long[n];
-            long acc = 0; bool have = false, dead = false;
-            for (int i = 0; i < n; i++)
-            {
-                long tv = c.Ticks[i];
-                if (tv == DateTimeCore.NaT) { tk[i] = DateTimeCore.NaT; if (!skipna) dead = true; continue; }
-                if (dead) { tk[i] = DateTimeCore.NaT; continue; }
-                acc = !have ? tv : name switch { "cumsum" => acc + tv, "cummax" => Math.Max(acc, tv), _ => Math.Min(acc, tv) };
-                have = true; tk[i] = acc;
-            }
+            var tk = Running<long>(c.Ticks, t => t == DateTimeCore.NaT, DateTimeCore.NaT, skipna, Operation(name));
             return c.Kind == Kind.DateTime ? Column.FromDateTime(tk, c.Unit, c.Tz) : Column.FromTimedelta(tk, c.Unit);
         }
         if (c.Kind is Kind.Int or Kind.Bool && name is "cumsum" or "cumprod" or "cummax" or "cummin")
         {
             var src = c.Kind == Kind.Bool ? c.Bools.Select(b => b ? 1L : 0L).ToArray() : c.Longs;
-            var r = new long[n];
-            long acc = 0;
-            for (int i = 0; i < n; i++)
-            {
-                acc = i == 0 ? src[0] : name switch { "cumsum" => acc + src[i], "cumprod" => acc * src[i], "cummax" => Math.Max(acc, src[i]), _ => Math.Min(acc, src[i]) };
-                r[i] = acc;
-            }
+            var r = Running<long>(src, _ => false, 0, skipna, Operation(name));
             return Column.FromLongs(r, c.Kind == Kind.Int ? c.Num!.Value : DType.Int64);
         }
         var v = AsDoubles(c, name);
-        var res = new double[n];
-        double a = 0; bool started = false, poisoned = false;
-        for (int i = 0; i < n; i++)
-        {
-            if (poisoned) { res[i] = double.NaN; continue; }
-            if (double.IsNaN(v[i])) { res[i] = double.NaN; if (!skipna) poisoned = true; continue; }
-            if (!started) { a = v[i]; started = true; }
-            else a = name switch { "cumsum" => a + v[i], "cumprod" => a * v[i], "cummax" => Math.Max(a, v[i]), _ => Math.Min(a, v[i]) };
-            res[i] = a;
-        }
+        var res = Running<double>(v, double.IsNaN, double.NaN, skipna, Operation(name));
         return Column.FromDoubles(res, c.Num ?? DType.Float64);
     }
 }
