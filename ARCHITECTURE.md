@@ -75,6 +75,8 @@ Views are an ownership consideration: consumers should not assume a new array-sh
 
 ### Frame
 
+The arithmetic is not Frame's: windows use `MathemaSharp.Kernels.Windows`, correlation and covariance `Statistics.Comoments`, the other reductions and column operations `np.*`. Frame decides what is missing, aligns by label and formats.
+
 `Column` models typed column data and missing-value behavior. `Series` couples values with an index; `DataFrame` holds columns and row/column labels. Dedicated modules implement alignment and arithmetic, grouping, merges, reshaping, reductions, rolling/window operations, categorical/binning behavior, and CSV/JSON/HTML I/O.
 
 Date parsing, offsets, periods, time zones, and time-series operations are separated into focused source files. Formatting is implemented within Frame rather than delegated to Python. Label alignment and missing-value promotion are important semantic differences from position-only array arithmetic.
