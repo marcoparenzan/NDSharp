@@ -13,7 +13,7 @@ public sealed partial class NDArray
     {
         if (Buffer.GetType() != typeof(T[]))
             throw new NDTypeException($"array of dtype {DType.Name()} is not backed by {typeof(T).Name}[]");
-        return new NDArray<T>((T[])Buffer, Shape, Strides, Offset);
+        return new NDArray<T>((T[])Buffer, Shape, Strides, Size == 0 ? 0 : Offset);   // an empty view reaches no element
     }
 
     /// <summary>The dynamic face of a typed array: it shares the buffer, with the same shape, strides and offset. The dtype is explicit,

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See the LICENSE file in the project
 // root for full license information.
 
+using MathemaSharp.Arrays;
+
 namespace NDSharp;
 
 /// <summary>numpy broadcasting: shapes are right-aligned, each dimension pair must match or have a
@@ -20,21 +22,11 @@ public static class Broadcasting
 
     public static int[] Shape(int[] a, int[] b)
     {
-        int ndim = Math.Max(a.Length, b.Length);
-        var result = new int[ndim];
-        int padA = ndim - a.Length, padB = ndim - b.Length;
-        for (int i = 0; i < ndim; i++)
+        try { return ShapeOps.Broadcast(a, b); }
+        catch (ArgumentException)
         {
-            int da = i < padA ? 1 : a[i - padA];
-            int db = i < padB ? 1 : b[i - padB];
-            if (da == db) result[i] = da;
-            else if (da == 1) result[i] = db;
-            else if (db == 1) result[i] = da;
-            else
-                throw new NDValueException(
-                    $"operands could not be broadcast together with shapes {ShapeText(a)} {ShapeText(b)} ");
+            throw new NDValueException($"operands could not be broadcast together with shapes {ShapeText(a)} {ShapeText(b)} ");
         }
-        return result;
     }
 
     public static int[] Shape(params int[][] shapes)
@@ -50,23 +42,15 @@ public static class Broadcasting
     /// broadcast to <paramref name="outShape"/>.</summary>
     public static int[] StridesFor(NDArray a, int[] outShape)
     {
-        int ndim = outShape.Length;
-        int pad = ndim - a.Ndim;
-        if (pad < 0)
+        if (outShape.Length < a.Ndim)
             throw new NDValueException(
                 $"input operand has more dimensions than allowed by the axis remapping");
-        var result = new int[ndim];
-        for (int i = 0; i < ndim; i++)
+        try { return ShapeOps.BroadcastStrides(a.Shape, a.Strides, outShape); }
+        catch (ArgumentException)
         {
-            if (i < pad) continue;
-            int dim = a.Shape[i - pad];
-            if (dim == outShape[i]) result[i] = a.Strides[i - pad];
-            else if (dim == 1) result[i] = 0;
-            else
-                throw new NDValueException(
-                    $"could not broadcast input array from shape {ShapeText(a.Shape)} into shape {ShapeText(outShape)}");
+            throw new NDValueException(
+                $"could not broadcast input array from shape {ShapeText(a.Shape)} into shape {ShapeText(outShape)}");
         }
-        return result;
     }
 
     /// <summary>numpy <c>broadcast_to</c>: a read-only-in-spirit view of <paramref name="a"/> with shape <paramref name="shape"/>.</summary>

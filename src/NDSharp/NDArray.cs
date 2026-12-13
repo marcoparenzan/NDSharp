@@ -4,6 +4,7 @@
 // root for full license information.
 
 using System.Numerics;
+using MathemaSharp.Arrays;
 
 namespace NDSharp;
 
@@ -66,17 +67,7 @@ public sealed partial class NDArray
     }
 
     /// <summary>C-order (row-major) strides, in elements.</summary>
-    public static int[] ComputeStrides(int[] shape)
-    {
-        var strides = new int[shape.Length];
-        int acc = 1;
-        for (int i = shape.Length - 1; i >= 0; i--)
-        {
-            strides[i] = acc;
-            acc *= Math.Max(shape[i], 1);
-        }
-        return strides;
-    }
+    public static int[] ComputeStrides(int[] shape) => ShapeOps.ContiguousStrides(shape);
 
     public static int SizeOf(int[] shape)
     {
@@ -96,20 +87,7 @@ public sealed partial class NDArray
 
     /// <summary>True when the elements are laid out as one dense C-order run starting at
     /// <see cref="Offset"/> (a contiguous slice such as <c>a[2:]</c> still qualifies).</summary>
-    public bool IsContiguous
-    {
-        get
-        {
-            int expected = 1;
-            for (int i = Shape.Length - 1; i >= 0; i--)
-            {
-                if (Shape[i] == 1) continue;
-                if (Strides[i] != expected) return false;
-                expected *= Shape[i];
-            }
-            return true;
-        }
-    }
+    public bool IsContiguous => ShapeOps.IsContiguous(Shape, Strides);
 
     /// <summary>The backing array as <typeparamref name="T"/>[]; <typeparamref name="T"/> must be
     /// this array's CLR element type.</summary>
