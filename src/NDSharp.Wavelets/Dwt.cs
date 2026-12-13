@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See the LICENSE file in the project
 // root for full license information.
 
+using System.Numerics;
+using MathemaSharp.Arrays;
 using MathemaSharp.Kernels;
 
 namespace NDSharp.Wavelets;
@@ -30,8 +32,8 @@ public sealed class Wavelet
 }
 
 /// <summary>pywt.dwt / idwt / dwt2 / idwt2 on NDSharp arrays. The transform of one line is <see cref="WaveletTransform"/> in MathemaSharp.Kernels
-/// (a port of PyWavelets' convolution-based transforms, same extension modes, same output lengths, computed in double precision);
-/// this class applies it along an axis and converts the argument errors to <see cref="NDValueException"/>.</summary>
+/// (a port of PyWavelets' convolution-based transforms, same extension modes, same output lengths, computed in the element type);
+/// <see cref="ArrayWavelets"/> applies it along an axis, this class and converts the argument errors to <see cref="NDValueException"/>.</summary>
 public static class Dwt
 {
     public static int CoeffLength(int inputLen, int filterLen, string mode) => WaveletTransform.CoeffLength(inputLen, filterLen, mode);
@@ -52,63 +54,38 @@ public static class Dwt
 
     // ------------------------------------------------------------------ N-d helpers
 
-    private static NDArray AsFloat(NDArray a) => a.DType is DType.Float32 or DType.Float64 ? a : a.AsType(DType.Float64);
+    private static NDArray? As(NDArray? a, DType dt) => a is null || a.DType == dt ? a : a.AsType(dt);
+
+    // float32 is computed in float, everything else in double.
+    private static DType ComputationType(NDArray a) => a.DType == DType.Float32 ? DType.Float32 : DType.Float64;
 
     /// <summary>pywt.dwt along <paramref name="axis"/> of an array.</summary>
     public static (NDArray cA, NDArray cD) DwtAxis(NDArray data, Wavelet w, string mode, int axis)
     {
-        var src = AsFloat(data);
-        int ax = np.NormalizeAxis(axis, src.Ndim);
-        var moved = np.MoveAxis(src.AsType(DType.Float64), ax, -1).Copy();
-        int n = moved.Shape[^1];
-        int outLen = CoeffLength(n, w.FilterLength, mode);
-        int lines = moved.Size / Math.Max(n, 1);
-        var buf = (double[])moved.Buffer;
-        var ra = new double[lines * outLen];
-        var rd = new double[lines * outLen];
-        var line = new double[n];
-        for (int l = 0; l < lines; l++)
-        {
-            Array.Copy(buf, l * n, line, 0, n);
-            var (a, d) = Dwt1D(line, w, mode);
-            Array.Copy(a, 0, ra, l * outLen, outLen);
-            Array.Copy(d, 0, rd, l * outLen, outLen);
-        }
-        var shape = moved.Shape[..^1].Concat(new[] { outLen }).ToArray();
-        NDArray Back(double[] r)
-        {
-            var arr = new NDArray(DType.Float64, r, (int[])shape.Clone());
-            arr = np.MoveAxis(arr, -1, ax).Copy();
-            return src.DType == DType.Float32 ? arr.AsType(DType.Float32) : arr;
-        }
-        return (Back(ra), Back(rd));
+        int ax = np.NormalizeAxis(axis, data.Ndim);
+        var dt = ComputationType(data);
+        var src = As(data, dt)!;
+        try { return dt == DType.Float32 ? Forward<float>(src, w, mode, ax) : Forward<double>(src, w, mode, ax); }
+        catch (ArgumentException e) { throw new NDValueException(e.Message); }
+    }
+
+    private static (NDArray, NDArray) Forward<T>(NDArray a, Wavelet w, string mode, int axis) where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        var (low, high) = a.AsTyped<T>().Dwt(w.Bank, mode, axis);
+        return (NDArray.FromTyped(low, a.DType), NDArray.FromTyped(high, a.DType));
     }
 
     public static NDArray IdwtAxis(NDArray? cA, NDArray? cD, Wavelet w, string mode, int axis)
     {
-        var any = AsFloat((cA ?? cD)!);
+        var any = (cA ?? cD)!;
         int ax = np.NormalizeAxis(axis, any.Ndim);
-        NDArray? Prep(NDArray? c) => c is null ? null : np.MoveAxis(AsFloat(c).AsType(DType.Float64), ax, -1).Copy();
-        var pa = Prep(cA);
-        var pd = Prep(cD);
-        var shape0 = (pa ?? pd)!.Shape;
-        int m = shape0[^1];
-        int outLen = mode == "periodization" ? 2 * m : 2 * m - w.FilterLength + 2;
-        int lines = (pa ?? pd)!.Size / Math.Max(m, 1);
-        var res = new double[lines * outLen];
-        var la = new double[m];
-        var ld = new double[m];
-        for (int l = 0; l < lines; l++)
-        {
-            if (pa is not null) Array.Copy((double[])pa.Buffer, l * m, la, 0, m);
-            if (pd is not null) Array.Copy((double[])pd.Buffer, l * m, ld, 0, m);
-            var y = Idwt1D(pa is null ? null : la, pd is null ? null : ld, w, mode);
-            Array.Copy(y, 0, res, l * outLen, outLen);
-        }
-        var arr = new NDArray(DType.Float64, res, shape0[..^1].Concat(new[] { outLen }).ToArray());
-        arr = np.MoveAxis(arr, -1, ax).Copy();
-        return any.DType == DType.Float32 ? arr.AsType(DType.Float32) : arr;
+        var dt = ComputationType(any);
+        try { return dt == DType.Float32 ? Inverse<float>(As(cA, dt), As(cD, dt), w, mode, ax) : Inverse<double>(As(cA, dt), As(cD, dt), w, mode, ax); }
+        catch (ArgumentException e) { throw new NDValueException(e.Message); }
     }
+
+    private static NDArray Inverse<T>(NDArray? low, NDArray? high, Wavelet w, string mode, int axis) where T : unmanaged, IFloatingPointIeee754<T>
+        => NDArray.FromTyped(ArrayWavelets.Idwt(low?.AsTyped<T>(), high?.AsTyped<T>(), w.Bank, mode, axis), (low ?? high)!.DType);
 
     /// <summary>pywt.dwt2: (cA, (cH, cV, cD)) with cH = detail along axis 0, cV = detail along axis 1.</summary>
     public static (NDArray cA, (NDArray cH, NDArray cV, NDArray cD)) Dwt2(NDArray data, Wavelet w, string mode = "symmetric")
