@@ -4,6 +4,7 @@
 // root for full license information.
 
 using System.Numerics;
+using MathemaSharp.Arrays;
 
 namespace NDSharp;
 
@@ -19,89 +20,113 @@ internal static class Cx
         for (int i = 0; i < buf.Length; i++) buf[i] = RoundC64(buf[i]);
     }
 
-    private static NDArray Alloc(DType d, int[] shape)
-        => new(d, new Complex[NDArray.SizeOf(shape)], (int[])shape.Clone());
+    private readonly struct Addition : IBinaryOperator<Complex, Complex, Complex>
+    { public static Complex Invoke(Complex x, Complex y) => x + y; }
 
-    /// <summary>Elementwise binary operation in complex dtype <paramref name="rt"/> with broadcasting.</summary>
-    public static NDArray Binary(NDArray a, NDArray b, DType rt, Func<Complex, Complex, Complex> f)
+    private readonly struct Subtraction : IBinaryOperator<Complex, Complex, Complex>
+    { public static Complex Invoke(Complex x, Complex y) => x - y; }
+
+    // Product and quotient as NumPy computes them, in the precision of the dtype: .NET's operators differ in the last bits.
+    private static Complex<double> Wide(Complex c) => new(c.Real, c.Imaginary);
+    private static Complex<float> Narrow(Complex c) => new((float)c.Real, (float)c.Imaginary);
+    private static Complex Back(Complex<double> c) => new(c.Real, c.Imaginary);
+    private static Complex Back(Complex<float> c) => new(c.Real, c.Imaginary);
+
+    private readonly struct Product128 : IBinaryOperator<Complex, Complex, Complex>, IUnaryOperator<Complex, Complex>
     {
-        var shape = Broadcasting.Shape(a.Shape, b.Shape);
-        var ac = a.CastTo(rt);
-        var bc = b.CastTo(rt);
-        var sa = Broadcasting.StridesFor(ac, shape);
-        var sb = Broadcasting.StridesFor(bc, shape);
-        var result = Alloc(rt, shape);
-        var o = (Complex[])result.Buffer;
-        var x = (Complex[])ac.Buffer;
-        var y = (Complex[])bc.Buffer;
-        var w = new RowWalker(shape, sa, sb);
-        int k = 0;
-        do
-        {
-            int p = ac.Offset + w.Off0, q = bc.Offset + w.Off1, n = w.InnerLen, s0 = w.InnerStride0, s1 = w.InnerStride1;
-            for (int i = 0; i < n; i++) o[k + i] = f(x[p + i * s0], y[q + i * s1]);
-            k += n;
-        } while (w.Next());
-        if (rt == DType.Complex64) RoundC64(o);
-        return result;
+        public static Complex Invoke(Complex x, Complex y) => Back(FusedComplex.Multiply(Wide(x), Wide(y)));
+        public static Complex Invoke(Complex value) => Invoke(value, value);
     }
 
-    public static NDArray Compare(NDArray a, NDArray b, DType ct, Func<Complex, Complex, bool> f)
+    private readonly struct Product64 : IBinaryOperator<Complex, Complex, Complex>, IUnaryOperator<Complex, Complex>
     {
-        var shape = Broadcasting.Shape(a.Shape, b.Shape);
-        var ac = a.CastTo(ct);
-        var bc = b.CastTo(ct);
-        var sa = Broadcasting.StridesFor(ac, shape);
-        var sb = Broadcasting.StridesFor(bc, shape);
-        var o = new bool[NDArray.SizeOf(shape)];
-        var x = (Complex[])ac.Buffer;
-        var y = (Complex[])bc.Buffer;
-        var w = new RowWalker(shape, sa, sb);
-        int k = 0;
-        do
-        {
-            int p = ac.Offset + w.Off0, q = bc.Offset + w.Off1, n = w.InnerLen, s0 = w.InnerStride0, s1 = w.InnerStride1;
-            for (int i = 0; i < n; i++) o[k + i] = f(x[p + i * s0], y[q + i * s1]);
-            k += n;
-        } while (w.Next());
-        return new NDArray(DType.Bool, o, shape);
+        public static Complex Invoke(Complex x, Complex y) => Back(FusedComplex.Multiply(Narrow(x), Narrow(y)));
+        public static Complex Invoke(Complex value) => Invoke(value, value);
     }
+
+    private readonly struct Quotient128 : IBinaryOperator<Complex, Complex, Complex>
+    { public static Complex Invoke(Complex x, Complex y) => Back(FusedComplex.Divide(Wide(x), Wide(y))); }
+
+    private readonly struct Quotient64 : IBinaryOperator<Complex, Complex, Complex>
+    { public static Complex Invoke(Complex x, Complex y) => Back(FusedComplex.Divide(Narrow(x), Narrow(y))); }
+
+    private readonly struct Reciprocal128 : IUnaryOperator<Complex, Complex>
+    { public static Complex Invoke(Complex value) => Back(FusedComplex.Reciprocal(Wide(value))); }
+
+    private readonly struct Reciprocal64 : IUnaryOperator<Complex, Complex>
+    { public static Complex Invoke(Complex value) => Back(FusedComplex.Reciprocal(Narrow(value))); }
+
+    private readonly struct SmallIntegerPower : IBinaryOperator<Complex, Complex, Complex>
+    {
+        public static Complex Invoke(Complex x, Complex y)
+            => y.Imaginary == 0 && y.Real == Math.Floor(y.Real) && Math.Abs(y.Real) <= 8 ? Repeated(x, (int)y.Real) : Complex.Pow(x, y);
+
+        private static Complex Repeated(Complex x, int n)
+        {
+            if (n < 0) return Complex.One / Repeated(x, -n);
+            var r = Complex.One;
+            for (int i = 0; i < n; i++) r *= x;
+            return r;
+        }
+    }
+
+    private readonly struct Equality : IBinaryOperator<Complex, Complex, bool>
+    { public static bool Invoke(Complex x, Complex y) => x == y; }
+
+    private readonly struct Inequality : IBinaryOperator<Complex, Complex, bool>
+    { public static bool Invoke(Complex x, Complex y) => x != y; }
+
+    /// <summary>Applies an operator to both operands, broadcast, in the complex dtype <paramref name="rt"/>.</summary>
+    private static NDArray Binary<TOperator>(NDArray a, NDArray b, DType rt) where TOperator : IBinaryOperator<Complex, Complex, Complex>
+    {
+        if (!a.Shape.AsSpan().SequenceEqual(b.Shape)) Broadcasting.Shape(a.Shape, b.Shape);
+        var result = Elementwise.Apply<Complex, Complex, Complex, TOperator>(a.CastTo(rt).AsTyped<Complex>(), b.CastTo(rt).AsTyped<Complex>());
+        if (rt == DType.Complex64) RoundC64(result.Buffer);
+        return NDArray.FromTyped(result, rt);
+    }
+
+    public static NDArray Add(NDArray a, NDArray b, DType rt) => Binary<Addition>(a, b, rt);
+    public static NDArray Subtract(NDArray a, NDArray b, DType rt) => Binary<Subtraction>(a, b, rt);
+    public static NDArray Multiply(NDArray a, NDArray b, DType rt) => rt == DType.Complex64 ? Binary<Product64>(a, b, rt) : Binary<Product128>(a, b, rt);
+    public static NDArray Divide(NDArray a, NDArray b, DType rt) => rt == DType.Complex64 ? Binary<Quotient64>(a, b, rt) : Binary<Quotient128>(a, b, rt);
+    public static NDArray Power(NDArray a, NDArray b, DType rt) => Binary<SmallIntegerPower>(a, b, rt);
+
+    public static NDArray Equal(NDArray a, NDArray b, DType ct, bool negate)
+    {
+        if (!a.Shape.AsSpan().SequenceEqual(b.Shape)) Broadcasting.Shape(a.Shape, b.Shape);
+        var x = a.CastTo(ct).AsTyped<Complex>();
+        var y = b.CastTo(ct).AsTyped<Complex>();
+        return NDArray.FromTyped(negate ? Elementwise.Apply<Complex, Complex, bool, Inequality>(x, y) : Elementwise.Apply<Complex, Complex, bool, Equality>(x, y), DType.Bool);
+    }
+
+    public static NDArray Square(NDArray a)
+        => NDArray.FromTyped(a.DType == DType.Complex64
+            ? Elementwise.Apply<Complex, Complex, Product64>(a.AsTyped<Complex>())
+            : Elementwise.Apply<Complex, Complex, Product128>(a.AsTyped<Complex>()), a.DType);
+
+    public static NDArray Reciprocal(NDArray a)
+        => NDArray.FromTyped(a.DType == DType.Complex64
+            ? Elementwise.Apply<Complex, Complex, Reciprocal64>(a.AsTyped<Complex>())
+            : Elementwise.Apply<Complex, Complex, Reciprocal128>(a.AsTyped<Complex>()), a.DType);
 
     /// <summary>complex → complex, same dtype.</summary>
     public static NDArray Unary(NDArray a, Func<Complex, Complex> f)
     {
-        var result = Alloc(a.DType, a.Shape);
-        var o = (Complex[])result.Buffer;
-        var x = (Complex[])a.Buffer;
-        var w = new RowWalker(a.Shape, a.Strides);
-        int k = 0;
-        do
-        {
-            int p = a.Offset + w.Off0, n = w.InnerLen, s0 = w.InnerStride0;
-            for (int i = 0; i < n; i++) o[k + i] = f(x[p + i * s0]);
-            k += n;
-        } while (w.Next());
-        if (a.DType == DType.Complex64) RoundC64(o);
-        return result;
+        var result = a.AsTyped<Complex>().Map(f);
+        if (a.DType == DType.Complex64) RoundC64(result.Buffer);
+        return NDArray.FromTyped(result, a.DType);
     }
 
     /// <summary>complex → real (abs, real part, imaginary part, angle), in the real dtype of the parts.</summary>
     public static NDArray ToReal(NDArray a, Func<Complex, double> f)
     {
         var rd = a.DType.RealPart();
-        var o = new double[a.Size];
-        var x = (Complex[])a.Buffer;
-        var w = new RowWalker(a.Shape, a.Strides);
-        int k = 0;
-        do
-        {
-            int p = a.Offset + w.Off0, n = w.InnerLen, s0 = w.InnerStride0;
-            for (int i = 0; i < n; i++) o[k + i] = f(x[p + i * s0]);
-            k += n;
-        } while (w.Next());
-        var r = new NDArray(DType.Float64, o, (int[])a.Shape.Clone());
+        var r = NDArray.FromTyped(a.AsTyped<Complex>().Map(f), DType.Float64);
         return rd == DType.Float64 ? r : r.AsType(rd);
     }
+
+    /// <summary>complex → bool.</summary>
+    public static NDArray Test(NDArray a, Func<Complex, bool> test) => NDArray.FromTyped(a.AsTyped<Complex>().Map(test), DType.Bool);
 
     /// <summary>Builds a complex array from real and imaginary parts (broadcast together).</summary>
     public static NDArray FromParts(NDArray re, NDArray im, DType complexType)

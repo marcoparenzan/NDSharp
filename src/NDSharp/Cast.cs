@@ -5,6 +5,7 @@
 
 using System.Numerics;
 using System.Runtime.InteropServices;
+using MathemaSharp.Arrays;
 
 namespace NDSharp;
 
@@ -25,73 +26,35 @@ internal static class Cast
             if (to == DType.Int64 || to.IsTemporal()) return ticks;
             return ToBuffer(new NDArray(DType.Int64, ticks, (int[])src.Shape.Clone()), to);
         }
-        var dst = Array.CreateInstance(to.ClrType(), src.Size);
-        if (src.Size == 0) return dst;
-        return src.DType.Storage() switch
+        if (src.Size == 0) return Array.CreateInstance(to.ClrType(), 0);
+        if (src.DType == DType.Bool)
         {
-            DType.Bool => From<byte>(MemoryMarshal.Cast<bool, byte>((bool[])src.Buffer).ToArray(), src, to, dst),
-            DType.Int8 => From((sbyte[])src.Buffer, src, to, dst),
-            DType.UInt8 => From((byte[])src.Buffer, src, to, dst),
-            DType.Int16 => From((short[])src.Buffer, src, to, dst),
-            DType.UInt16 => From((ushort[])src.Buffer, src, to, dst),
-            DType.Int32 => From((int[])src.Buffer, src, to, dst),
-            DType.UInt32 => From((uint[])src.Buffer, src, to, dst),
-            DType.Int64 => From((long[])src.Buffer, src, to, dst),
-            DType.UInt64 => From((ulong[])src.Buffer, src, to, dst),
-            DType.Float16 => From((Half[])src.Buffer, src, to, dst),
-            DType.Float32 => From((float[])src.Buffer, src, to, dst),
-            DType.Float64 => From((double[])src.Buffer, src, to, dst),
-            DType.Complex64 or DType.Complex128 => From((Complex[])src.Buffer, src, to, dst),
-            _ => throw new NDNotSupportedException($"unsupported dtype {src.DType}"),
-        };
+            // bool is not a number type: its bytes are read as uint8
+            var bytes = MemoryMarshal.Cast<bool, byte>((bool[])src.Buffer).ToArray();
+            return From(new NDArray<byte>(bytes, src.Shape, src.Strides, src.Offset), to);
+        }
+        return Dispatch.Scalar<Source, Array>(src.DType, new(src, to));
     }
 
-    private static Array From<TS>(TS[] buf, NDArray src, DType to, Array dst) where TS : unmanaged, INumberBase<TS>
+    private readonly struct Source(NDArray source, DType to) : IScalarVisitor<Array>
     {
-        switch (to.Storage())
-        {
-            case DType.Bool: Loop(buf, src, (bool[])dst); break;
-            case DType.Int8: Loop(buf, src, (sbyte[])dst); break;
-            case DType.UInt8: Loop(buf, src, (byte[])dst); break;
-            case DType.Int16: Loop(buf, src, (short[])dst); break;
-            case DType.UInt16: Loop(buf, src, (ushort[])dst); break;
-            case DType.Int32: Loop(buf, src, (int[])dst); break;
-            case DType.UInt32: Loop(buf, src, (uint[])dst); break;
-            case DType.Int64: Loop(buf, src, (long[])dst); break;
-            case DType.UInt64: Loop(buf, src, (ulong[])dst); break;
-            case DType.Float16: Loop(buf, src, (Half[])dst); break;
-            case DType.Float32: Loop(buf, src, (float[])dst); break;
-            case DType.Float64: Loop(buf, src, (double[])dst); break;
-            case DType.Complex64:
-            case DType.Complex128:
-                Loop(buf, src, (Complex[])dst);
-                if (to == DType.Complex64) Cx.RoundC64((Complex[])dst);
-                break;
-            default: throw new NDNotSupportedException($"unsupported dtype {to}");
-        }
-        return dst;
+        public Array Visit<TS>() where TS : unmanaged, INumberBase<TS> => From(source.AsTyped<TS>(), to);
     }
 
-    private static void Loop<TS, TD>(TS[] buf, NDArray src, TD[] dst)
-        where TS : unmanaged, INumberBase<TS>
-        where TD : unmanaged
+    private readonly struct Convert<TS, TD> : IUnaryOperator<TS, TD> where TS : unmanaged, INumberBase<TS> where TD : unmanaged
+    { public static TD Invoke(TS value) => Conv<TS, TD>(value); }
+
+    private readonly struct Target<TS>(NDArray<TS> source) : IElementVisitor<Array> where TS : unmanaged, INumberBase<TS>
     {
-        // Contiguous fast path: one straight run.
-        if (src.IsContiguous)
-        {
-            int o = src.Offset;
-            for (int i = 0; i < dst.Length; i++)
-                dst[i] = Conv<TS, TD>(buf[o + i]);
-            return;
-        }
-        var w = new RowWalker(src.Shape, src.Strides);
-        int k = 0;
-        do
-        {
-            int p = w.Off0;
-            for (int i = 0; i < w.InnerLen; i++, p += w.InnerStride0)
-                dst[k++] = Conv<TS, TD>(buf[src.Offset + p]);
-        } while (w.Next());
+        public Array Visit<TD>() where TD : unmanaged => Elementwise.Apply<TS, TD, Convert<TS, TD>>(source).Buffer;
+    }
+
+    /// <summary>A new row-major buffer of dtype <paramref name="to"/>.</summary>
+    private static Array From<TS>(NDArray<TS> source, DType to) where TS : unmanaged, INumberBase<TS>
+    {
+        var result = Dispatch.Element<Target<TS>, Array>(to, new(source));
+        if (to == DType.Complex64) Cx.RoundC64((Complex[])result);
+        return result;
     }
 
     private static bool IsFloat<T>() => typeof(T) == typeof(double) || typeof(T) == typeof(float) || typeof(T) == typeof(Half);

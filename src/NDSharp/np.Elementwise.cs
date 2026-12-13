@@ -20,7 +20,7 @@ public static partial class np
     {
         if (Tmp(a, b)) return Temporal.Add(a, b);
         var rt = Ew.ResultType(a, b);
-        return IsC(rt) ? Cx.Binary(a, b, rt, static (x, y) => x + y) : Ew.Num<AddK>(a, b, rt);
+        return IsC(rt) ? Cx.Add(a, b, rt) : Ew.Num<AddK>(a, b, rt);
     }
 
     public static NDArray Subtract(NDArray a, NDArray b)
@@ -30,14 +30,14 @@ public static partial class np
         if (rt == DType.Bool)
             throw new NDTypeException(
                 "numpy boolean subtract, the `-` operator, is not supported, use the bitwise_xor, the `^` operator, or the logical_xor function instead.");
-        return IsC(rt) ? Cx.Binary(a, b, rt, static (x, y) => x - y) : Ew.Num<SubK>(a, b, rt);
+        return IsC(rt) ? Cx.Subtract(a, b, rt) : Ew.Num<SubK>(a, b, rt);
     }
 
     public static NDArray Multiply(NDArray a, NDArray b)
     {
         if (Tmp(a, b)) return Temporal.MultiplyDivide(a, b, false);
         var rt = Ew.ResultType(a, b);
-        return IsC(rt) ? Cx.Binary(a, b, rt, static (x, y) => x * y) : Ew.Num<MulK>(a, b, rt);
+        return IsC(rt) ? Cx.Multiply(a, b, rt) : Ew.Num<MulK>(a, b, rt);
     }
     private static DType NoComplex(DType rt)
         => IsC(rt) ? throw new NDNotSupportedException("ordering of complex numbers is not implemented") : rt;
@@ -50,7 +50,7 @@ public static partial class np
     {
         if (Tmp(a, b)) return Temporal.MultiplyDivide(a, b, true);
         var rt = Ew.ResultType(a, b);
-        if (IsC(rt)) return Cx.Binary(a, b, rt, static (x, y) => x / y);
+        if (IsC(rt)) return Cx.Divide(a, b, rt);
         return Ew.Float<DivF>(a, b, rt.IsFloat() ? rt : DType.Float64);
     }
 
@@ -81,8 +81,7 @@ public static partial class np
     {
         var rt = Ew.ResultType(a, b);
         if (IsC(rt))
-            return Cx.Binary(a, b, rt, static (x, y) => y.Imaginary == 0 && y.Real == Math.Floor(y.Real) && Math.Abs(y.Real) <= 8
-                ? IntPow(x, (int)y.Real) : Complex.Pow(x, y));
+            return Cx.Power(a, b, rt);
         if (rt == DType.Bool) rt = DType.Int8;
         return rt.IsFloat() ? Ew.Float<PowF>(a, b, rt) : Ew.Int<PowI>(a, b, rt);
     }
@@ -92,21 +91,13 @@ public static partial class np
 
     // ================================================================ comparison
 
-    private static Complex IntPow(Complex x, int n)
-    {
-        if (n < 0) return Complex.One / IntPow(x, -n);
-        var r = Complex.One;
-        for (int i = 0; i < n; i++) r *= x;
-        return r;
-    }
-
     private static bool AnyC(NDArray a, NDArray b) => IsC(a.DType) || IsC(b.DType);
 
     public static NDArray Equal(NDArray a, NDArray b)
-        => Tmp(a, b) ? Temporal.Compare("eq", a, b) : AnyC(a, b) ? Cx.Compare(a, b, Ew.ResultType(a, b, true), static (x, y) => x == y) : Ew.Compare<EqK>(a, b);
+        => Tmp(a, b) ? Temporal.Compare("eq", a, b) : AnyC(a, b) ? Cx.Equal(a, b, Ew.ResultType(a, b, true), negate: false) : Ew.Compare<EqK>(a, b);
 
     public static NDArray NotEqual(NDArray a, NDArray b)
-        => Tmp(a, b) ? Temporal.Compare("ne", a, b) : AnyC(a, b) ? Cx.Compare(a, b, Ew.ResultType(a, b, true), static (x, y) => x != y) : Ew.Compare<NeK>(a, b);
+        => Tmp(a, b) ? Temporal.Compare("ne", a, b) : AnyC(a, b) ? Cx.Equal(a, b, Ew.ResultType(a, b, true), negate: true) : Ew.Compare<NeK>(a, b);
     public static NDArray Less(NDArray a, NDArray b) => Tmp(a, b) ? Temporal.Compare("lt", a, b) : Ew.Compare<LtK>(a, b);
     public static NDArray LessEqual(NDArray a, NDArray b) => Tmp(a, b) ? Temporal.Compare("le", a, b) : Ew.Compare<LeK>(a, b);
     public static NDArray Greater(NDArray a, NDArray b) => Tmp(a, b) ? Temporal.Compare("gt", a, b) : Ew.Compare<GtK>(a, b);
@@ -157,7 +148,7 @@ public static partial class np
     public static NDArray Abs(NDArray a) => IsC(a.DType) ? Cx.ToReal(a, Complex.Abs) : Ew.UnNum<AbsK>(a);
     public static NDArray Absolute(NDArray a) => Abs(a);
     public static NDArray Sign(NDArray a) => Ew.UnNum<SignK>(a);
-    public static NDArray Square(NDArray a) => IsC(a.DType) ? Cx.Unary(a, static c => c * c) : Ew.UnNum<SquareK>(a);
+    public static NDArray Square(NDArray a) => IsC(a.DType) ? Cx.Square(a) : Ew.UnNum<SquareK>(a);
 
     public static NDArray Sqrt(NDArray a) => IsC(a.DType) ? Cx.Unary(a, Complex.Sqrt) : Ew.UnFloat<SqrtK>(a);
     public static NDArray Cbrt(NDArray a) => Ew.UnFloat<CbrtK>(a);
@@ -180,7 +171,8 @@ public static partial class np
     public static NDArray Arcsinh(NDArray a) => Ew.UnFloat<AsinhK>(a);
     public static NDArray Arccosh(NDArray a) => Ew.UnFloat<AcoshK>(a);
     public static NDArray Arctanh(NDArray a) => Ew.UnFloat<AtanhK>(a);
-    public static NDArray Reciprocal(NDArray a) => a.DType.IsFloat() ? Ew.UnFloat<ReciprocalK>(a) : Divide(NDArray.WeakScalar(1L), a);
+    public static NDArray Reciprocal(NDArray a)
+        => a.DType.IsFloat() ? Ew.UnFloat<ReciprocalK>(a) : IsC(a.DType) ? Cx.Reciprocal(a) : Divide(NDArray.WeakScalar(1L), a);
 
     /// <summary>numpy <c>rint</c>: round half to even; integer input becomes float.</summary>
     public static NDArray Rint(NDArray a) => Ew.UnFloat<RintK>(a);
@@ -217,8 +209,7 @@ public static partial class np
     public static NDArray IsInf(NDArray a) => IsC(a.DType) ? ComplexPredicate(a, z => double.IsInfinity(z.Real) || double.IsInfinity(z.Imaginary)) : Ew.Predicate<IsInfK>(a, false);
     public static NDArray IsFinite(NDArray a) => IsC(a.DType) ? ComplexPredicate(a, z => double.IsFinite(z.Real) && double.IsFinite(z.Imaginary)) : Ew.Predicate<IsFiniteK>(a, true);
 
-    private static NDArray ComplexPredicate(NDArray a, Func<Complex, bool> test)
-        => new NDArray(DType.Bool, a.AsType(DType.Complex128).ToArray<Complex>().Select(test).ToArray(), (int[])a.Shape.Clone());
+    private static NDArray ComplexPredicate(NDArray a, Func<Complex, bool> test) => Cx.Test(a, test);
     public static NDArray SignBit(NDArray a) => a.DType.IsFloat() ? Ew.Predicate<SignBitK>(a, false) : Less(a, NDArray.WeakScalar(0L));
 
     // ================================================================ selection
