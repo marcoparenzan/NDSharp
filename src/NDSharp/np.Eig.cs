@@ -1,4 +1,5 @@
 using System.Numerics;
+using MathemaSharp.Arrays;
 using MathemaSharp.LinearAlgebra;
 
 namespace NDSharp;
@@ -42,7 +43,7 @@ public static partial class np
             var mat = new Complex[n * n];
             Array.Copy(flat, t * n * n, mat, 0, n * n);
             Complex[] w; Complex[]? v;
-            try { (w, v) = GeneralEigen.Solve(mat, n, vectors, realInput: !complexIn); }
+            try { (w, v) = single ? SolveSingle(mat, n, vectors, !complexIn) : GeneralEigen.Solve(mat, n, vectors, realInput: !complexIn); }
             catch (InvalidOperationException e) { throw new NDLinAlgException(e.Message); }
             Array.Copy(w, 0, ws, t * n, n);
             if (vs != null) Array.Copy(v!, 0, vs, t * n * n, n * n);
@@ -58,6 +59,15 @@ public static partial class np
             V = V?.AsType(DType.Complex64);
         }
         return (W, V);
+    }
+
+    // Single-precision input is computed in single precision, as NumPy does; complex64 is then stored in the complex type of .NET.
+    private static (Complex[] w, Complex[]? v) SolveSingle(Complex[] matrix, int n, bool vectors, bool realInput)
+    {
+        var narrow = Array.ConvertAll(matrix, z => new Complex<float>((float)z.Real, (float)z.Imaginary));
+        var (w, v) = GeneralEigen.Solve(narrow, n, vectors, realInput);
+        static Complex Widen(Complex<float> z) => new(z.Real, z.Imaginary);
+        return (Array.ConvertAll(w, Widen), v is null ? null : Array.ConvertAll(v, Widen));
     }
 }
 
