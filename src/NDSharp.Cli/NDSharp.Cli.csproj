@@ -7,7 +7,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>ndsharp</ToolCommandName>
     <PackageId>NDSharp.Cli</PackageId>
-    <Version>0.1.0-net11-preview.1</Version>
+    <Version>0.1.0-net11-preview.2</Version>
     <Authors>Marco Parenzan</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>ndsharp — command-line tool for NDSharp: describe, show and convert tabular data (CSV, JSON) without a Python runtime.</Description>
