@@ -339,19 +339,40 @@ public static class Ops
         bool intDivByZero = false;
         if (!anyFloat && op is BinOp.FloorDiv or BinOp.Mod)
             for (int i = 0; i < n && !intDivByZero; i++) if (b.L(i) == 0) intDivByZero = true;
-        if (anyFloat || op == BinOp.Div || intDivByZero)
+        if (anyFloat || op == BinOp.Div)
         {
             var width = op == BinOp.Div && !anyFloat ? DType.Float64 : ResultWidth(a, b, true);
-            var r = new double[n];
-            for (int i = 0; i < n; i++) r[i] = ArithD(op, a.D(i), b.D(i));
-            return Column.FromDoubles(r, width);
+            var x = NDArray.FromArray(Enumerable.Range(0, n).Select(a.D).ToArray());
+            var y = NDArray.FromArray(Enumerable.Range(0, n).Select(b.D).ToArray());
+            if (width == DType.Float32) (x, y) = (x.AsType(DType.Float32), y.AsType(DType.Float32));
+            return Column.FromDoubles(Arithmetic(op, x, y).AsType(DType.Float64).ToArray<double>(), width);
         }
-        var res = new long[n];
         if (op == BinOp.Pow)
             for (int i = 0; i < n; i++) if (b.L(i) < 0) throw new FrameException("Integers to negative integer powers are not allowed.", "ValueError");
-        for (int i = 0; i < n; i++) res[i] = ArithL(op, a.L(i), b.L(i));
-        return Column.FromLongs(res, ResultWidth(a, b, false));
+        var left = NDArray.FromArray(Enumerable.Range(0, n).Select(a.L).ToArray());
+        var right = NDArray.FromArray(Enumerable.Range(0, n).Select(b.L).ToArray());
+        var result = Arithmetic(op, left, right).ToArray<long>();
+        if (!intDivByZero) return Column.FromLongs(result, ResultWidth(a, b, false));
+        // pandas: the integer operation, then ±inf or NaN where the divisor is zero, which makes the column float
+        var floats = new double[n];
+        for (int i = 0; i < n; i++)
+            floats[i] = b.L(i) != 0 ? result[i] : op == BinOp.Mod || a.L(i) == 0 ? double.NaN : a.L(i) > 0 ? double.PositiveInfinity : double.NegativeInfinity;
+        return Column.FromDoubles(floats, ResultWidth(a, b, true));
     }
+
+    /// <summary>The arithmetic of a column is that of the NumPy operation: floor division and modulo round toward negative infinity,
+    /// float division by zero gives ±inf or NaN.</summary>
+    private static NDArray Arithmetic(BinOp op, NDArray x, NDArray y) => op switch
+    {
+        BinOp.Add => np.Add(x, y),
+        BinOp.Sub => np.Subtract(x, y),
+        BinOp.Mul => np.Multiply(x, y),
+        BinOp.Div => np.Divide(x, y),
+        BinOp.FloorDiv => np.FloorDivide(x, y),
+        BinOp.Mod => np.Mod(x, y),
+        BinOp.Pow => np.Power(x, y),
+        _ => throw new FrameException("bad arithmetic operator"),
+    };
 
     private static bool CompareD(BinOp op, double x, double y) => op switch
     {
@@ -362,44 +383,6 @@ public static class Ops
     {
         BinOp.Eq => x == y, BinOp.Ne => x != y, BinOp.Lt => x < y, BinOp.Le => x <= y, BinOp.Gt => x > y, _ => x >= y,
     };
-
-    /// <summary>Python float semantics: floor division and modulo round toward negative infinity; x/0 gives ±inf, 0/0 NaN.</summary>
-    public static double ArithD(BinOp op, double x, double y)
-    {
-        switch (op)
-        {
-            case BinOp.Add: return x + y;
-            case BinOp.Sub: return x - y;
-            case BinOp.Mul: return x * y;
-            case BinOp.Div: return x / y;
-            case BinOp.FloorDiv:
-                if (y == 0) return x == 0 || double.IsNaN(x) ? double.NaN : (x > 0) == !double.IsNegative(y) ? double.PositiveInfinity : double.NegativeInfinity;
-                return Math.Floor(x / y);
-            case BinOp.Mod:
-            {
-                if (y == 0) return double.NaN;
-                double m = x % y;
-                if (m != 0 && (m < 0) != (y < 0)) m += y;
-                return m;
-            }
-            case BinOp.Pow: return Math.Pow(x, y);
-            default: throw new FrameException("bad arithmetic operator");
-        }
-    }
-
-    private static long ArithL(BinOp op, long x, long y)
-    {
-        switch (op)
-        {
-            case BinOp.Add: return unchecked(x + y);
-            case BinOp.Sub: return unchecked(x - y);
-            case BinOp.Mul: return unchecked(x * y);
-            case BinOp.FloorDiv: { long q = x / y; if ((x % y != 0) && ((x < 0) != (y < 0))) q--; return q; }
-            case BinOp.Mod: { long m = x % y; if (m != 0 && (m < 0) != (y < 0)) m += y; return m; }
-            case BinOp.Pow: { long r = 1; for (long k = 0; k < y; k++) r = unchecked(r * x); return r; }
-            default: throw new FrameException("bad arithmetic operator");
-        }
-    }
 
     // ------------------------------------------------------------------------------------------ strings and objects
 

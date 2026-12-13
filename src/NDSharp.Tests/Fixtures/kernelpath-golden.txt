@@ -8959,9 +8959,6 @@ OptionsDtypeAndErrors|cumsum dtype	Float64|4,5,6|01193FD864757A05
 OptionsDtypeAndErrors|bad axis	ERR|NDAxisException|axis 3 is out of bounds for array of dimension 3
 OptionsDtypeAndErrors|duplicate axis	ERR|NDValueException|duplicate value in 'axis'
 OptionsDtypeAndErrors|bad cum axis	ERR|NDAxisException|axis 5 is out of bounds for array of dimension 3
-SumOfNegativeZerosKeepsItsSignWhateverTheLayout|contiguous	Float64|2|8A5F16F43D7BE9D5
-SumOfNegativeZerosKeepsItsSignWhateverTheLayout|axis 0	Float64|3|7FD0131FA29E1BBC
-SumOfNegativeZerosKeepsItsSignWhateverTheLayout|transposed	Float64|2|8A5F16F43D7BE9D5
 Fft|fft Complex128 axis=0 norm=	Complex128|3,5,6|F9722C99FB338689
 Fft|ifft Complex128 axis=0 norm=	Complex128|3,5,6|8ECB274EC89EC62B
 Fft|fft Complex128 axis=0 norm=backward	Complex128|3,5,6|F9722C99FB338689

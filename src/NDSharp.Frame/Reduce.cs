@@ -138,22 +138,21 @@ public static class Reduce
             {
                 if (c.Kind == Kind.Int) return c.Longs.Aggregate(1L, (a, b) => unchecked(a * b));
                 var v = AsDoubles(c, "prod");
-                double p = 1.0;
-                foreach (var x in v) { if (double.IsNaN(x)) { if (skipna) continue; return double.NaN; } p *= x; }
-                return p;
+                if (skipna) v = Valid(v);
+                return np.Prod(NDArray.FromArray(v)).GetDouble(0);
             }
             case "mean": case "median": case "std": case "var":
             {
                 var all = AsDoubles(c, name);
                 if (!skipna && all.Any(double.IsNaN)) return double.NaN;
                 var v = Valid(all);
-                int cnt = v.Length;
-                if (cnt == 0) return double.NaN;
-                if (name == "mean") return PairwiseSum(v) / cnt;
+                if (v.Length == 0) return double.NaN;
                 if (name == "median") return np.Median(NDArray.FromArray(v)).GetDouble(0);
-                if (cnt - ddof <= 0) return double.NaN;
-                double avg = PairwiseSum(v) / cnt;
-                double var = PairwiseSum(v.Select(x => (avg - x) * (avg - x)).ToArray()) / (cnt - ddof);
+                if (name != "mean" && v.Length - ddof <= 0) return double.NaN;
+                // like pandas' nanops: missing values stay in place as zeros, which the pairwise summation is sensitive to
+                var data = NDArray.FromArray(all);
+                if (name == "mean") return np.NanMean(data).GetDouble(0);
+                double var = np.NanVar(data, null, false, ddof).GetDouble(0);
                 return name == "var" ? var : Math.Sqrt(var);
             }
             default: throw new FrameException($"unknown reduction '{name}'");

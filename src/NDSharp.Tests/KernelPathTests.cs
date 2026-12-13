@@ -134,12 +134,13 @@ public class KernelPathTests
     }
 
     [Fact]
-    public void SumOfNegativeZerosKeepsItsSignWhateverTheLayout()
+    public void SumOfNegativeZerosIsPositiveZeroWhateverTheLayout()
     {
+        // NumPy 2.5 adds to +0, so this differs from the former engine of NDSharp, which kept the sign
         var z = NDArray.FromArray(new[] { -0.0, -0.0, -0.0, -0.0, -0.0, -0.0 }, 2, 3);
-        Assert.True(Compare("contiguous", () => np.Sum(z, [1])));
-        Assert.True(Compare("axis 0", () => np.Sum(z, [0])));
-        Assert.True(Compare("transposed", () => np.Sum(np.Transpose(z), [0])));
+        foreach (var result in new[] { np.Sum(z), np.Sum(z, [1]), np.Sum(z, [0]), np.Sum(np.Transpose(z), [0]), np.Mean(z, [0]), np.Median(z) })
+            for (int i = 0; i < result.Size; i++)
+                Assert.Equal(BitConverter.DoubleToInt64Bits(0.0), BitConverter.DoubleToInt64Bits(np.Ravel(result).GetDouble(i)));
     }
 
     [Fact]

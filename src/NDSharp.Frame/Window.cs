@@ -3,12 +3,13 @@
 // Licensed under the MIT License. See the LICENSE file in the project
 // root for full license information.
 
+using MathemaSharp.Kernels;
 using NDSharp;
 
 namespace NDSharp.Frame;
 
-/// <summary>Rolling / expanding window reductions, ported from pandas' <c>_libs/window/aggregations</c> (Kahan-compensated running sums, online variance),
-/// so results equal pandas' bit for bit.</summary>
+/// <summary>Rolling, expanding and exponentially weighted reductions of columns. The algorithms are those of <see cref="Windows"/> in
+/// <c>MathemaSharp.Kernels</c>, which reproduce pandas'.</summary>
 public static class Window
 {
     /// <summary>Window bounds [start, end) of every row for a fixed-size (rolling) or growing (expanding) window.</summary>
@@ -27,15 +28,25 @@ public static class Window
         return (start, end);
     }
 
-    private static double[] Doubles(Column c)
+    private static double[] Doubles(Column c) => c.Kind switch
     {
-        return c.Kind switch
-        {
-            Kind.Float => c.Doubles,
-            Kind.Int => c.Longs.Select(x => (double)x).ToArray(),
-            Kind.Bool => c.Bools.Select(b => b ? 1.0 : 0.0).ToArray(),
-            _ => throw new FrameException("rolling needs numeric data", "TypeError"),
-        };
+        Kind.Float => c.Doubles,
+        Kind.Int => c.Longs.Select(x => (double)x).ToArray(),
+        Kind.Bool => c.Bools.Select(b => b ? 1.0 : 0.0).ToArray(),
+        _ => throw new FrameException("rolling needs numeric data", "TypeError"),
+    };
+
+    /// <summary>The input of every window reduction but <c>count</c>: pandas treats infinities as missing there.</summary>
+    private static double[] Finite(Column c)
+    {
+        var v = Doubles(c);
+        return v.Any(double.IsInfinity) ? v.Select(x => double.IsInfinity(x) ? double.NaN : x).ToArray() : v;
+    }
+
+    /// <summary>pandas' square root of a variance: a rounding residue below zero counts as zero.</summary>
+    private static void StandardDeviation(double[] variance)
+    {
+        for (int i = 0; i < variance.Length; i++) if (!double.IsNaN(variance[i])) variance[i] = Math.Sqrt(Math.Max(variance[i], 0));
     }
 
     public static Column Apply(string name, Column col, int window, int minPeriods, bool center, bool expanding, int ddof = 1)
@@ -65,202 +76,23 @@ public static class Window
 
     public static Column ApplyBounds(string name, Column col, int[] start, int[] end, int minPeriods, int ddof = 1)
     {
-        var v = Doubles(col);
-        int n = v.Length;
-        var res = new double[n];
+        var v = name == "count" ? Doubles(col) : Finite(col);
+        var res = new double[v.Length];
         switch (name)
         {
-            case "sum": RollSum(v, start, end, minPeriods, res); break;
-            case "mean": RollMean(v, start, end, minPeriods, res); break;
+            case "sum": Windows.Sum<double>(v, start, end, minPeriods, res); break;
+            case "mean": Windows.Mean<double>(v, start, end, minPeriods, res); break;
             case "var": case "std":
-                RollVar(v, start, end, minPeriods, ddof, res);
-                if (name == "std") for (int i = 0; i < n; i++) res[i] = double.IsNaN(res[i]) ? res[i] : Math.Sqrt(res[i]);
+                Windows.Variance<double>(v, start, end, minPeriods, ddof, res);
+                if (name == "std") StandardDeviation(res);
                 break;
-            case "count":
-                for (int i = 0; i < n; i++)
-                {
-                    int nobs = 0;
-                    for (int j = start[i]; j < end[i]; j++) if (!double.IsNaN(v[j])) nobs++;
-                    res[i] = nobs >= minPeriods ? nobs : double.NaN;
-                }
-                break;
-            case "min": case "max":
-                for (int i = 0; i < n; i++)
-                {
-                    int nobs = 0; double best = double.NaN;
-                    for (int j = start[i]; j < end[i]; j++)
-                    {
-                        if (double.IsNaN(v[j])) continue;
-                        nobs++;
-                        if (double.IsNaN(best) || (name == "min" ? v[j] < best : v[j] > best)) best = v[j];
-                    }
-                    res[i] = nobs >= minPeriods ? best : double.NaN;
-                }
-                break;
-            case "median":
-                for (int i = 0; i < n; i++)
-                {
-                    var w = new List<double>();
-                    for (int j = start[i]; j < end[i]; j++) if (!double.IsNaN(v[j])) w.Add(v[j]);
-                    if (w.Count < minPeriods || w.Count == 0) { res[i] = double.NaN; continue; }
-                    w.Sort();
-                    res[i] = w.Count % 2 == 1 ? w[w.Count / 2] : (w[w.Count / 2 - 1] + w[w.Count / 2]) / 2.0;
-                }
-                break;
+            case "count": Windows.Count<double>(v, start, end, minPeriods, res); break;
+            case "min": Windows.Min<double>(v, start, end, minPeriods, res); break;
+            case "max": Windows.Max<double>(v, start, end, minPeriods, res); break;
+            case "median": Windows.Median<double>(v, start, end, minPeriods, res); break;
             default: throw new FrameException($"unknown window function '{name}'");
         }
         return Column.FromDoubles(res);
-    }
-
-    private static bool NewSetup(int i, int[] start, int[] end) => i == 0 || start[i] >= end[i - 1];
-
-    private static void RollSum(double[] v, int[] start, int[] end, int minp, double[] output)
-    {
-        double sumX = 0, compAdd = 0, compRem = 0, prev = 0; int nobs = 0, same = 0;
-        for (int i = 0; i < v.Length; i++)
-        {
-            int s = start[i], e = end[i];
-            if (NewSetup(i, start, end))
-            {
-                sumX = 0; compAdd = 0; compRem = 0; nobs = 0; same = 0; prev = double.NaN;
-                for (int j = s; j < e; j++) AddSum(v[j], ref nobs, ref sumX, ref compAdd, ref same, ref prev);
-            }
-            else
-            {
-                for (int j = start[i - 1]; j < s; j++) RemoveSum(v[j], ref nobs, ref sumX, ref compRem);
-                for (int j = end[i - 1]; j < e; j++) AddSum(v[j], ref nobs, ref sumX, ref compAdd, ref same, ref prev);
-            }
-            output[i] = nobs == 0 && minp == 0 ? 0 : nobs >= minp ? (same >= nobs ? prev * nobs : sumX) : double.NaN;
-        }
-    }
-
-    private static void AddSum(double val, ref int nobs, ref double sumX, ref double comp, ref int same, ref double prev)
-    {
-        if (double.IsNaN(val)) return;
-        nobs++;
-        double y = val - comp, t = sumX + y;
-        comp = t - sumX - y; sumX = t;
-        if (val == prev) same++; else same = 1;
-        prev = val;
-    }
-
-    private static void RemoveSum(double val, ref int nobs, ref double sumX, ref double comp)
-    {
-        if (double.IsNaN(val)) return;
-        nobs--;
-        double y = -val - comp, t = sumX + y;
-        comp = t - sumX - y; sumX = t;
-    }
-
-    private static void RollMean(double[] v, int[] start, int[] end, int minp, double[] output)
-    {
-        double sumX = 0, compAdd = 0, compRem = 0, prev = 0; int nobs = 0, neg = 0, same = 0;
-        for (int i = 0; i < v.Length; i++)
-        {
-            int s = start[i], e = end[i];
-            if (NewSetup(i, start, end))
-            {
-                sumX = 0; compAdd = 0; compRem = 0; nobs = 0; neg = 0; same = 0; prev = double.NaN;
-                for (int j = s; j < e; j++) AddMean(v[j], ref nobs, ref sumX, ref neg, ref compAdd, ref same, ref prev);
-            }
-            else
-            {
-                for (int j = start[i - 1]; j < s; j++) RemoveMean(v[j], ref nobs, ref sumX, ref neg, ref compRem);
-                for (int j = end[i - 1]; j < e; j++) AddMean(v[j], ref nobs, ref sumX, ref neg, ref compAdd, ref same, ref prev);
-            }
-            if (nobs >= minp && nobs > 0)
-            {
-                double r = sumX / nobs;
-                if (same >= nobs) r = prev;
-                else if (neg == 0 && r < 0) r = 0;
-                else if (neg == nobs && r > 0) r = 0;
-                output[i] = r;
-            }
-            else output[i] = double.NaN;
-        }
-    }
-
-    private static void AddMean(double val, ref int nobs, ref double sumX, ref int neg, ref double comp, ref int same, ref double prev)
-    {
-        if (double.IsNaN(val)) return;
-        nobs++;
-        double y = val - comp, t = sumX + y;
-        comp = t - sumX - y; sumX = t;
-        if (double.IsNegative(val)) neg++;
-        if (val == prev) same++; else same = 1;
-        prev = val;
-    }
-
-    private static void RemoveMean(double val, ref int nobs, ref double sumX, ref int neg, ref double comp)
-    {
-        if (double.IsNaN(val)) return;
-        nobs--;
-        double y = -val - comp, t = sumX + y;
-        comp = t - sumX - y; sumX = t;
-        if (double.IsNegative(val)) neg--;
-    }
-
-    private static void RollVar(double[] v, int[] start, int[] end, int minp, int ddof, double[] output)
-    {
-        double mean = 0, ssqdm = 0, comp = 0, prev = 0; int nobs = 0, same = 0;
-        double compRem = 0;
-        for (int i = 0; i < v.Length; i++)
-        {
-            int s = start[i], e = end[i];
-            if (NewSetup(i, start, end))
-            {
-                mean = 0; ssqdm = 0; comp = 0; compRem = 0; nobs = 0; same = 0; prev = double.NaN;
-                for (int j = s; j < e; j++) AddVar(v[j], ref nobs, ref mean, ref ssqdm, ref comp, ref same, ref prev);
-            }
-            else
-            {
-                for (int j = start[i - 1]; j < s; j++) RemoveVar(v[j], ref nobs, ref mean, ref ssqdm, ref compRem);
-                for (int j = end[i - 1]; j < e; j++) AddVar(v[j], ref nobs, ref mean, ref ssqdm, ref comp, ref same, ref prev);
-            }
-            if (nobs >= minp && nobs > ddof)
-            {
-                double r;
-                if (nobs == 1) r = 0;
-                else
-                {
-                    r = ssqdm / (nobs - ddof);
-                    if (r < 0) r = 0;
-                    if (same >= nobs) r = 0;
-                }
-                output[i] = r;
-            }
-            else output[i] = double.NaN;
-        }
-    }
-
-    private static void AddVar(double val, ref int nobs, ref double mean, ref double ssqdm, ref double comp, ref int same, ref double prev)
-    {
-        if (double.IsNaN(val)) return;
-        if (val == prev) same++; else same = 1;
-        prev = val;
-        nobs++;
-        double prevMean = mean - comp;
-        double y = val - comp, t = y - mean;
-        comp = t + mean - y;
-        double delta = t;
-        mean = nobs > 0 ? mean + delta / nobs : 0;
-        ssqdm += (val - prevMean) * (val - mean);
-    }
-
-    private static void RemoveVar(double val, ref int nobs, ref double mean, ref double ssqdm, ref double comp)
-    {
-        if (double.IsNaN(val)) return;
-        nobs--;
-        if (nobs > 0)
-        {
-            double prevMean = mean - comp;
-            double y = val - comp, t = y - mean;
-            comp = t + mean - y;
-            double delta = t;
-            mean -= delta / nobs;
-            ssqdm -= (val - prevMean) * (val - mean);
-        }
-        else { mean = 0; ssqdm = 0; }
     }
 
     // ------------------------------------------------------------------------------------------ exponentially weighted
@@ -270,13 +102,13 @@ public static class Window
     {
         int given = (com is null ? 0 : 1) + (span is null ? 0 : 1) + (halflife is null ? 0 : 1) + (alpha is null ? 0 : 1);
         if (given != 1) throw new FrameException("Must pass one of com, span, halflife, or alpha");
+        double c;
         if (alpha is double a)
         {
             if (a <= 0 || a > 1) throw new FrameException("alpha must satisfy: 0 < alpha <= 1");
-            return a;
+            c = (1 - a) / a;   // through the centre of mass, as pandas does: the result can differ from a in the last digit
         }
-        double c;
-        if (com is double cm) { if (cm < 0) throw new FrameException("com must satisfy: com >= 0"); c = cm; }
+        else if (com is double cm) { if (cm < 0) throw new FrameException("com must satisfy: com >= 0"); c = cm; }
         else if (span is double sp) { if (sp < 1) throw new FrameException("span must satisfy: span >= 1"); c = (sp - 1) / 2.0; }
         else
         {
@@ -290,93 +122,16 @@ public static class Window
 
     public static Column Ewm(string name, Column col, double alpha, int minPeriods, bool adjust, bool ignoreNa, bool bias = false)
     {
-        var v = Doubles(col);
-        int n = v.Length;
-        int minp = Math.Max(minPeriods, 1);
-        double oldWtFactor = 1.0 - alpha, newWt = adjust ? 1.0 : alpha;
-        var output = new double[n];
-        if (n == 0) return Column.FromDoubles(output);
-        if (name == "mean")
+        var v = Finite(col);
+        var output = new double[v.Length];
+        if (name == "mean") Windows.ExponentialMean<double>(v, alpha, adjust, ignoreNa, minPeriods, output);
+        else
         {
-            double weighted = v[0];
-            bool isObs = !double.IsNaN(weighted);
-            int nobs = isObs ? 1 : 0;
-            output[0] = nobs >= minp ? weighted : double.NaN;
-            double oldWt = 1.0;
-            for (int i = 1; i < n; i++)
-            {
-                double cur = v[i];
-                isObs = !double.IsNaN(cur);
-                if (isObs) nobs++;
-                if (!double.IsNaN(weighted))
-                {
-                    if (isObs || !ignoreNa)
-                    {
-                        oldWt *= oldWtFactor;
-                        if (isObs)
-                        {
-                            if (weighted != cur)
-                            {
-                                weighted = oldWt * weighted + newWt * cur;
-                                weighted /= oldWt + newWt;
-                            }
-                            if (adjust) oldWt += newWt; else oldWt = 1.0;
-                        }
-                    }
-                }
-                else if (isObs) weighted = cur;
-                output[i] = nobs >= minp ? weighted : double.NaN;
-            }
-            return Column.FromDoubles(output);
+            // var / std: exponentially weighted covariance of the series with itself
+            Windows.ExponentialCovariance<double>(v, v, alpha, adjust, ignoreNa, bias, minPeriods, output);
+            if (name == "std") StandardDeviation(output);
         }
-        // var / std: exponentially weighted covariance of the series with itself
-        {
-            double meanX = v[0], meanY = v[0];
-            bool isObs = !double.IsNaN(meanX);
-            int nobs = isObs ? 1 : 0;
-            if (!isObs) { meanX = double.NaN; meanY = double.NaN; }
-            output[0] = nobs >= minp ? (bias ? 0.0 : double.NaN) : double.NaN;
-            double cov = 0, sumWt = 1, sumWt2 = 1, oldWt = 1;
-            for (int i = 1; i < n; i++)
-            {
-                double curX = v[i], curY = v[i];
-                isObs = !double.IsNaN(curX);
-                if (isObs) nobs++;
-                if (!double.IsNaN(meanX))
-                {
-                    if (isObs || !ignoreNa)
-                    {
-                        sumWt *= oldWtFactor;
-                        sumWt2 *= oldWtFactor * oldWtFactor;
-                        oldWt *= oldWtFactor;
-                        if (isObs)
-                        {
-                            double oldMeanX = meanX, oldMeanY = meanY;
-                            if (meanX != curX) meanX = (oldWt * oldMeanX + newWt * curX) / (oldWt + newWt);
-                            if (meanY != curY) meanY = (oldWt * oldMeanY + newWt * curY) / (oldWt + newWt);
-                            cov = (oldWt * (cov + (oldMeanX - meanX) * (oldMeanY - meanY)) + newWt * ((curX - meanX) * (curY - meanY))) / (oldWt + newWt);
-                            sumWt += newWt;
-                            sumWt2 += newWt * newWt;
-                            oldWt += newWt;
-                            if (!adjust) { sumWt /= oldWt; sumWt2 /= oldWt * oldWt; oldWt = 1.0; }
-                        }
-                    }
-                }
-                else if (isObs) { meanX = curX; meanY = curY; }
-                if (nobs >= minp)
-                {
-                    if (!bias)
-                    {
-                        double numerator = sumWt * sumWt, denominator = numerator - sumWt2;
-                        output[i] = denominator > 0 ? numerator / denominator * cov : double.NaN;
-                    }
-                    else output[i] = cov;
-                }
-                else output[i] = double.NaN;
-            }
-            if (name == "std") for (int i = 0; i < n; i++) output[i] = double.IsNaN(output[i]) ? output[i] : Math.Sqrt(output[i]);
-            return Column.FromDoubles(output);
-        }
+        return Column.FromDoubles(output);
     }
 
     // ------------------------------------------------------------------------------------------ rank

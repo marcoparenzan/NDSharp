@@ -5,6 +5,7 @@
 
 using System.Globalization;
 using System.Text;
+using MathemaSharp.Kernels;
 using NDSharp;
 
 namespace NDSharp.Frame;
@@ -107,57 +108,36 @@ public static class Info
     public static double PairStat(Column x, Column y, bool corr, int minPeriods = 1, int ddof = 1)
     {
         var a = Dbl(x); var b = Dbl(y);
-        long nobs = 0; double meanx = 0, meany = 0, ssqdmx = 0, ssqdmy = 0, covxy = 0;
-        for (int i = 0; i < a.Length; i++)
-        {
-            if (double.IsNaN(a[i]) || double.IsNaN(b[i])) continue;
-            double vx = a[i], vy = b[i];
-            nobs++;
-            double prevx = meanx, prevy = meany;
-            meanx += 1.0 / nobs * (vx - meanx);
-            meany += 1.0 / nobs * (vy - meany);
-            ssqdmx += (vx - meanx) * (vx - prevx);
-            ssqdmy += (vy - meany) * (vy - prevy);
-            covxy += (vx - meanx) * (vy - prevy);
-        }
-        if (nobs < minPeriods) return double.NaN;
-        if (!corr) return nobs - ddof > 0 ? covxy / (nobs - ddof) : double.NaN;
-        double divisor = Math.Pow(ssqdmx * ssqdmy, 0.5);
-        if (divisor == 0) return double.NaN;
-        double val = covxy / divisor;
-        return Math.Clamp(val, -1.0, 1.0);
+        // pandas: the covariance of complete data is np.cov; with anything missing, and for every correlation, its own pairwise loop
+        if (!corr && !a.Any(double.IsNaN) && !b.Any(double.IsNaN))
+            return a.Length < Math.Max(minPeriods, 1) ? double.NaN : Covariance(a, b, ddof);
+        var moments = Statistics.Comoments<double>(a, b);
+        if (moments.Count < Math.Max(minPeriods, 1)) return double.NaN;
+        return corr ? moments.Correlation : moments.Covariance(1);   // pandas ignores ddof here
     }
+
+    private static double Covariance(double[] x, double[] y, int ddof)
+        => np.Cov(np.Stack(new[] { NDArray.FromArray(x), NDArray.FromArray(y) }, 0), null, true, false, ddof).GetDouble(1);
 
     /// <summary><c>Series.corr</c> goes through <c>np.corrcoef</c> on the complete pairs.</summary>
     public static double SeriesCorr(Column x, Column y, int minPeriods = 1)
     {
+        var (xs, ys) = CompletePairs(x, y);
+        if (xs.Length < minPeriods || xs.Length < 2) return double.NaN;
+        return np.CorrCoef(np.Stack(new[] { NDArray.FromArray(xs), NDArray.FromArray(ys) }, 0)).GetDouble(1);
+    }
+
+    private static (double[], double[]) CompletePairs(Column x, Column y)
+    {
         var a = Dbl(x); var b = Dbl(y);
-        var xs = new List<double>(); var ys = new List<double>();
-        for (int i = 0; i < a.Length; i++) if (!double.IsNaN(a[i]) && !double.IsNaN(b[i])) { xs.Add(a[i]); ys.Add(b[i]); }
-        if (xs.Count < minPeriods || xs.Count < 2) return double.NaN;
-        // np.corrcoef: centred dot products (BLAS dot uses fused multiply-add) scaled by 1/(n-1), then divided by the standard deviations
-        int n = xs.Count;
-        double mx = xs.Count == 0 ? 0 : np.Sum(NDArray.FromArray(xs.ToArray())).GetDouble(0) / n;
-        double my = np.Sum(NDArray.FromArray(ys.ToArray())).GetDouble(0) / n;
-        double Dot(IList<double> u, double mu, IList<double> v, double mv)
-        {
-            double acc = 0;
-            for (int i = 0; i < n; i++) acc = Math.FusedMultiplyAdd(u[i] - mu, v[i] - mv, acc);
-            return acc;
-        }
-        double scale = 1.0 / (n - 1);
-        double c00 = Dot(xs, mx, xs, mx) * scale, c01 = Dot(xs, mx, ys, my) * scale, c11 = Dot(ys, my, ys, my) * scale;
-        double s0 = Math.Sqrt(c00), s1 = Math.Sqrt(c11);
-        return Math.Clamp(c01 / s0 / s1, -1.0, 1.0);
+        var keep = Enumerable.Range(0, a.Length).Where(i => !double.IsNaN(a[i]) && !double.IsNaN(b[i])).ToArray();
+        return (keep.Select(i => a[i]).ToArray(), keep.Select(i => b[i]).ToArray());
     }
 
     public static double SeriesCov(Column x, Column y, int minPeriods = 1, int ddof = 1)
     {
-        var a = Dbl(x); var b = Dbl(y);
-        var xs = new List<double>(); var ys = new List<double>();
-        for (int i = 0; i < a.Length; i++) if (!double.IsNaN(a[i]) && !double.IsNaN(b[i])) { xs.Add(a[i]); ys.Add(b[i]); }
-        if (xs.Count < minPeriods || xs.Count < 2) return double.NaN;
-        var m = np.Stack(new[] { NDArray.FromArray(xs.ToArray()), NDArray.FromArray(ys.ToArray()) }, 0);
-        return np.Cov(m, null, true, false, ddof).GetDouble(1);
+        var (xs, ys) = CompletePairs(x, y);
+        if (xs.Length < minPeriods || xs.Length < 2) return double.NaN;
+        return Covariance(xs, ys, ddof);
     }
 }
