@@ -5,7 +5,7 @@ using NDSharp;
 
 namespace NDSharp.Mathema;
 
-/// <summary>Adapters from typed ndarray views to existing dense kernels; copies preserve T and logical order.</summary>
+/// <summary>Conveniences over the dense algorithms of MathemaSharp.LinearAlgebra, which take the typed arrays as they are.</summary>
 public static class TypedLinearAlgebraBridge
 {
     /// <summary>Copies a rank-two view into a rectangular CLR array.</summary>
@@ -28,9 +28,9 @@ public static class TypedLinearAlgebraBridge
         return NDArray<T>.From(matrix);
     }
 
-    /// <summary>Creates the existing reusable LU factorization from a copied view.</summary>
+    /// <summary>Creates the reusable LU factorization of a matrix (which is copied by the factorization).</summary>
     public static LuFactorization<T> FactorizeLu<T>(this NDArray<T> matrix) where T : IFloatingPointIeee754<T>
-        => LuFactorization<T>.Create(matrix.ToMatrix());
+        => LuFactorization<T>.Create(matrix);
 
     /// <summary>Solves using an existing LU; RHS must be rank one. Returns independent typed storage.</summary>
     public static NDArray<T> Solve<T>(this LuFactorization<T> factor, NDArray<T> rhs) where T : IFloatingPointIeee754<T>
@@ -41,10 +41,10 @@ public static class TypedLinearAlgebraBridge
 
     /// <summary>Delegates to the existing QR least-squares kernel; inherits its rank and representability checks.</summary>
     public static NDArray<T> LeastSquares<T>(this NDArray<T> matrix, NDArray<T> rhs) where T : IFloatingPointIeee754<T>
-        => MatrixAlgebra.LeastSquares<T>(matrix.ToMatrix(), rhs.ToVector()).ToTypedNDArray();
+        => MatrixAlgebra.LeastSquares<T>(matrix, rhs.ToVector()).ToTypedNDArray();
 
     /// <summary>Opt-in dense LU diagnostics. The report retains T; it is not an accuracy certificate.</summary>
     public static LinearSolveReport<T> SolveWithDiagnostics<T>(this NDArray<T> matrix, NDArray<T> rhs)
         where T : IFloatingPointIeee754<T>
-        => LinearSystemDiagnostics.Solve<T>(matrix.ToMatrix(), rhs.ToVector());
+        => LinearSystemDiagnostics.Solve<T>(matrix, rhs.ToVector());
 }
