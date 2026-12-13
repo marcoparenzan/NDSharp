@@ -4,6 +4,7 @@
 // root for full license information.
 
 using System.Numerics;
+using MathemaSharp.Arrays;
 using MathemaSharp.Kernels;
 
 namespace NDSharp;
@@ -160,25 +161,6 @@ public static partial class np
     {
         var b = a.CastTo(DType.Bool);
         if (b.Ndim == 0) b = Reshape(b, 1);
-        var mask = (bool[])Cast.ToBuffer(b, DType.Bool);
-        int count = 0;
-        foreach (var v in mask) if (v) count++;
-        var outs = Enumerable.Range(0, b.Ndim).Select(_ => new long[count]).ToArray();
-        var idx = new int[b.Ndim];
-        int k = 0;
-        for (int flat = 0; flat < mask.Length; flat++)
-        {
-            if (mask[flat])
-            {
-                for (int d = 0; d < b.Ndim; d++) outs[d][k] = idx[d];
-                k++;
-            }
-            for (int d = b.Ndim - 1; d >= 0; d--)
-            {
-                if (++idx[d] < b.Shape[d]) break;
-                idx[d] = 0;
-            }
-        }
-        return outs.Select(o => NDArray.FromArray(o, count)).ToArray();
+        return b.Operand<bool>().NonZero().Select(indices => NDArray.Result(indices, DType.Int64)).ToArray();
     }
 }

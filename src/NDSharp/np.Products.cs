@@ -4,6 +4,7 @@
 // root for full license information.
 
 using System.Numerics;
+using MathemaSharp.Arrays;
 
 namespace NDSharp;
 
@@ -26,72 +27,19 @@ public static partial class np
         if (k != k2)
             throw new NDValueException(
                 $"matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size {k2} is different from {k})");
-        var batchA = a2.Shape[..^2];
-        var batchB = b2.Shape[..^2];
-        var batch = Broadcasting.Shape(batchA, batchB);
-        var ac = a2.CastTo(rt);
-        var bc = b2.CastTo(rt);
-        var sa = Broadcasting.StridesFor(ac.ViewWith(batchA, ac.Strides[..^2], ac.Offset), batch);
-        var sb = Broadcasting.StridesFor(bc.ViewWith(batchB, bc.Strides[..^2], bc.Offset), batch);
-        var outShape = batch.Concat(new[] { m, n }).ToArray();
-        var result = New(rt, outShape);
-        switch (rt)
-        {
-            case DType.Int8: MatMulT<sbyte>(ac, bc, sa, sb, batch, m, k, n, (sbyte[])result.Buffer); break;
-            case DType.UInt8: MatMulT<byte>(ac, bc, sa, sb, batch, m, k, n, (byte[])result.Buffer); break;
-            case DType.Int16: MatMulT<short>(ac, bc, sa, sb, batch, m, k, n, (short[])result.Buffer); break;
-            case DType.UInt16: MatMulT<ushort>(ac, bc, sa, sb, batch, m, k, n, (ushort[])result.Buffer); break;
-            case DType.Int32: MatMulT<int>(ac, bc, sa, sb, batch, m, k, n, (int[])result.Buffer); break;
-            case DType.UInt32: MatMulT<uint>(ac, bc, sa, sb, batch, m, k, n, (uint[])result.Buffer); break;
-            case DType.Int64: MatMulT<long>(ac, bc, sa, sb, batch, m, k, n, (long[])result.Buffer); break;
-            case DType.UInt64: MatMulT<ulong>(ac, bc, sa, sb, batch, m, k, n, (ulong[])result.Buffer); break;
-            case DType.Float16: MatMulT<Half>(ac, bc, sa, sb, batch, m, k, n, (Half[])result.Buffer); break;
-            case DType.Float32: MatMulT<float>(ac, bc, sa, sb, batch, m, k, n, (float[])result.Buffer); break;
-            case DType.Complex64:
-            case DType.Complex128:
-                MatMulT<System.Numerics.Complex>(ac, bc, sa, sb, batch, m, k, n, (System.Numerics.Complex[])result.Buffer);
-                if (rt == DType.Complex64) Cx.RoundC64((System.Numerics.Complex[])result.Buffer);
-                break;
-            default: MatMulT<double>(ac, bc, sa, sb, batch, m, k, n, (double[])result.Buffer); break;
-        }
-        // Drop the synthesized axes.
-        if (a1 && b1) return Reshape(result, batch);
-        if (a1) return Reshape(result, batch.Concat(new[] { n }).ToArray());
-        if (b1) return Reshape(result, batch.Concat(new[] { m }).ToArray());
-        return result;
-    }
-
-    private static void MatMulT<T>(NDArray a, NDArray b, int[] sa, int[] sb, int[] batch, int m, int k, int n, T[] o)
-        where T : unmanaged, INumberBase<T>
-    {
-        var x = (T[])a.Buffer;
-        var y = (T[])b.Buffer;
-        int ar = a.Strides[^2], ac = a.Strides[^1], br = b.Strides[^2], bcs = b.Strides[^1];
-        var w = new RowWalker(batch, sa, sb);
-        int ob = 0;
-        int mn = m * n;
+        Broadcasting.Shape(a2.Shape[..^2], b2.Shape[..^2]);   // NumPy's message when the batches do not fit
         KernelPath.CountCall();
-        do
-        {
-            for (int bi = 0; bi < w.InnerLen; bi++)
-            {
-                int pa = a.Offset + w.Off0 + bi * w.InnerStride0;
-                int pb = b.Offset + w.Off1 + bi * w.InnerStride1;
-                MathemaSharp.Kernels.Products.MatMul<T>(Block(x, pa, ar, ac, m, k), Block(y, pb, br, bcs, k, n), o.AsSpan(ob, mn), m, k, n);
-                ob += mn;
-            }
-        } while (w.Next());
+        return Dispatch.Scalar<Product, NDArray>(rt, new(a.CastTo(rt), b.CastTo(rt), rt));
     }
 
-    /// <summary>A rows × cols matrix of <paramref name="src"/> starting at <paramref name="start"/> with the given strides, contiguous and row-major: in place when it already is, copied otherwise.</summary>
-    private static ReadOnlySpan<T> Block<T>(T[] src, int start, int rowStride, int colStride, int rows, int cols)
+    private readonly struct Product(NDArray a, NDArray b, DType dtype) : IScalarVisitor<NDArray>
     {
-        if (rows * cols == 0) return default;
-        if ((cols == 1 || colStride == 1) && (rows == 1 || rowStride == cols)) return src.AsSpan(start, rows * cols);
-        var copy = new T[rows * cols];
-        for (int r = 0; r < rows; r++)
-            for (int c = 0; c < cols; c++) copy[r * cols + c] = src[start + r * rowStride + c * colStride];
-        return copy;
+        public NDArray Visit<T>() where T : unmanaged, INumberBase<T>
+        {
+            var result = a.Operand<T>().MatMul(b.Operand<T>());
+            if (dtype == DType.Complex64) Cx.RoundC64((System.Numerics.Complex[])(Array)result.Buffer);
+            return NDArray.Result(result, dtype);
+        }
     }
 
     /// <summary>numpy <c>dot</c>: scalars multiply, 1-D/2-D operands use matmul. (N-D × N-D "sum over

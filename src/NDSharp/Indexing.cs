@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See the LICENSE file in the project
 // root for full license information.
 
+using MathemaSharp.Arrays;
+
 namespace NDSharp;
 
 /// <summary>A Python-style slice <c>start:stop:step</c> (any part optional).</summary>
@@ -225,14 +227,7 @@ internal static class Indexer
             return offsets;
         }
         shape = plan.Dims.Select(d => d.Size).ToArray();
-        var list = new List<int>();
-        if (NDArray.SizeOf(shape) == 0) return Array.Empty<int>();
-        var w = new RowWalker(shape, plan.Dims.Select(d => d.Stride).ToArray());
-        do
-        {
-            for (int i = 0; i < w.InnerLen; i++) list.Add(plan.BaseOffset + w.Off0 + i * w.InnerStride0);
-        } while (w.Next());
-        return list.ToArray();
+        return Picking.Positions(shape, plan.Dims.Select(d => d.Stride).ToArray(), plan.BaseOffset);
     }
 
     // ------------------------------------------------------------------ get
@@ -244,9 +239,7 @@ internal static class Indexer
             return a.ViewWith(plan.Dims.Select(d => d.Size).ToArray(), plan.Dims.Select(d => d.Stride).ToArray(), plan.BaseOffset);
 
         var (shape, offsets) = AdvancedOffsets(a, index, plan);
-        var result = new NDArray(a.DType, Array.CreateInstance(a.DType.ClrType(), offsets.Length), shape);
-        Gather(a, offsets, result);
-        return result;
+        return Dispatch.Element<Gathering, NDArray>(a.DType, new(a, offsets, shape));
     }
 
     // ------------------------------------------------------------------ set
@@ -262,8 +255,7 @@ internal static class Indexer
         }
         var (shape, offsets) = AdvancedOffsets(a, index, plan);
         var v = Broadcasting.BroadcastTo(value, shape).CastTo(a.DType);
-        var flat = v.IsContiguous && v.Strides.Length == shape.Length ? v : v.Copy();
-        Scatter(a, offsets, flat);
+        Dispatch.Element<Scattering, bool>(a.DType, new(a, offsets, v));
     }
 
     // ------------------------------------------------------------------ advanced indexing core
@@ -340,56 +332,17 @@ internal static class Indexer
         return result.ToArray();
     }
 
-    private static void Gather(NDArray a, int[] offsets, NDArray result)
+    private readonly struct Gathering(NDArray a, int[] positions, int[] shape) : IElementVisitor<NDArray>
     {
-        switch (a.DType.Storage())
+        public NDArray Visit<T>() where T : unmanaged => NDArray.Result(a.Operand<T>().Gather(positions, shape), a.DType);
+    }
+
+    private readonly struct Scattering(NDArray a, int[] positions, NDArray values) : IElementVisitor<bool>
+    {
+        public bool Visit<T>() where T : unmanaged
         {
-            case DType.Bool: GatherT((bool[])a.Buffer, offsets, (bool[])result.Buffer); break;
-            case DType.Int8: GatherT((sbyte[])a.Buffer, offsets, (sbyte[])result.Buffer); break;
-            case DType.UInt8: GatherT((byte[])a.Buffer, offsets, (byte[])result.Buffer); break;
-            case DType.Int16: GatherT((short[])a.Buffer, offsets, (short[])result.Buffer); break;
-            case DType.UInt16: GatherT((ushort[])a.Buffer, offsets, (ushort[])result.Buffer); break;
-            case DType.Int32: GatherT((int[])a.Buffer, offsets, (int[])result.Buffer); break;
-            case DType.UInt32: GatherT((uint[])a.Buffer, offsets, (uint[])result.Buffer); break;
-            case DType.Int64: GatherT((long[])a.Buffer, offsets, (long[])result.Buffer); break;
-            case DType.UInt64: GatherT((ulong[])a.Buffer, offsets, (ulong[])result.Buffer); break;
-            case DType.Float16: GatherT((Half[])a.Buffer, offsets, (Half[])result.Buffer); break;
-            case DType.Float32: GatherT((float[])a.Buffer, offsets, (float[])result.Buffer); break;
-            case DType.Complex64:
-            case DType.Complex128: GatherT((System.Numerics.Complex[])a.Buffer, offsets, (System.Numerics.Complex[])result.Buffer); break;
-            default: GatherT((double[])a.Buffer, offsets, (double[])result.Buffer); break;
+            a.Operand<T>().Scatter(positions, values.Operand<T>());
+            return true;
         }
-    }
-
-    private static void GatherT<T>(T[] src, int[] offsets, T[] dst)
-    {
-        for (int i = 0; i < offsets.Length; i++) dst[i] = src[offsets[i]];
-    }
-
-    private static void Scatter(NDArray a, int[] offsets, NDArray values)
-    {
-        int vo = values.Offset;
-        switch (a.DType.Storage())
-        {
-            case DType.Bool: ScatterT((bool[])a.Buffer, offsets, (bool[])values.Buffer, vo); break;
-            case DType.Int8: ScatterT((sbyte[])a.Buffer, offsets, (sbyte[])values.Buffer, vo); break;
-            case DType.UInt8: ScatterT((byte[])a.Buffer, offsets, (byte[])values.Buffer, vo); break;
-            case DType.Int16: ScatterT((short[])a.Buffer, offsets, (short[])values.Buffer, vo); break;
-            case DType.UInt16: ScatterT((ushort[])a.Buffer, offsets, (ushort[])values.Buffer, vo); break;
-            case DType.Int32: ScatterT((int[])a.Buffer, offsets, (int[])values.Buffer, vo); break;
-            case DType.UInt32: ScatterT((uint[])a.Buffer, offsets, (uint[])values.Buffer, vo); break;
-            case DType.Int64: ScatterT((long[])a.Buffer, offsets, (long[])values.Buffer, vo); break;
-            case DType.UInt64: ScatterT((ulong[])a.Buffer, offsets, (ulong[])values.Buffer, vo); break;
-            case DType.Float16: ScatterT((Half[])a.Buffer, offsets, (Half[])values.Buffer, vo); break;
-            case DType.Float32: ScatterT((float[])a.Buffer, offsets, (float[])values.Buffer, vo); break;
-            case DType.Complex64:
-            case DType.Complex128: ScatterT((System.Numerics.Complex[])a.Buffer, offsets, (System.Numerics.Complex[])values.Buffer, vo); break;
-            default: ScatterT((double[])a.Buffer, offsets, (double[])values.Buffer, vo); break;
-        }
-    }
-
-    private static void ScatterT<T>(T[] dst, int[] offsets, T[] src, int so)
-    {
-        for (int i = 0; i < offsets.Length; i++) dst[offsets[i]] = src[so + i];
     }
 }
