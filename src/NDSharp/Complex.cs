@@ -80,9 +80,9 @@ internal static class Cx
     private static NDArray Binary<TOperator>(NDArray a, NDArray b, DType rt) where TOperator : IBinaryOperator<Complex, Complex, Complex>
     {
         if (!a.Shape.AsSpan().SequenceEqual(b.Shape)) Broadcasting.Shape(a.Shape, b.Shape);
-        var result = Elementwise.Apply<Complex, Complex, Complex, TOperator>(a.CastTo(rt).AsTyped<Complex>(), b.CastTo(rt).AsTyped<Complex>());
+        var result = Elementwise.Apply<Complex, Complex, Complex, TOperator>(a.CastTo(rt).Operand<Complex>(), b.CastTo(rt).Operand<Complex>());
         if (rt == DType.Complex64) RoundC64(result.Buffer);
-        return NDArray.FromTyped(result, rt);
+        return NDArray.Result(result, rt);
     }
 
     public static NDArray Add(NDArray a, NDArray b, DType rt) => Binary<Addition>(a, b, rt);
@@ -94,39 +94,39 @@ internal static class Cx
     public static NDArray Equal(NDArray a, NDArray b, DType ct, bool negate)
     {
         if (!a.Shape.AsSpan().SequenceEqual(b.Shape)) Broadcasting.Shape(a.Shape, b.Shape);
-        var x = a.CastTo(ct).AsTyped<Complex>();
-        var y = b.CastTo(ct).AsTyped<Complex>();
-        return NDArray.FromTyped(negate ? Elementwise.Apply<Complex, Complex, bool, Inequality>(x, y) : Elementwise.Apply<Complex, Complex, bool, Equality>(x, y), DType.Bool);
+        var x = a.CastTo(ct).Operand<Complex>();
+        var y = b.CastTo(ct).Operand<Complex>();
+        return NDArray.Result(negate ? Elementwise.Apply<Complex, Complex, bool, Inequality>(x, y) : Elementwise.Apply<Complex, Complex, bool, Equality>(x, y), DType.Bool);
     }
 
     public static NDArray Square(NDArray a)
-        => NDArray.FromTyped(a.DType == DType.Complex64
-            ? Elementwise.Apply<Complex, Complex, Product64>(a.AsTyped<Complex>())
-            : Elementwise.Apply<Complex, Complex, Product128>(a.AsTyped<Complex>()), a.DType);
+        => NDArray.Result(a.DType == DType.Complex64
+            ? Elementwise.Apply<Complex, Complex, Product64>(a.Operand<Complex>())
+            : Elementwise.Apply<Complex, Complex, Product128>(a.Operand<Complex>()), a.DType);
 
     public static NDArray Reciprocal(NDArray a)
-        => NDArray.FromTyped(a.DType == DType.Complex64
-            ? Elementwise.Apply<Complex, Complex, Reciprocal64>(a.AsTyped<Complex>())
-            : Elementwise.Apply<Complex, Complex, Reciprocal128>(a.AsTyped<Complex>()), a.DType);
+        => NDArray.Result(a.DType == DType.Complex64
+            ? Elementwise.Apply<Complex, Complex, Reciprocal64>(a.Operand<Complex>())
+            : Elementwise.Apply<Complex, Complex, Reciprocal128>(a.Operand<Complex>()), a.DType);
 
     /// <summary>complex → complex, same dtype.</summary>
     public static NDArray Unary(NDArray a, Func<Complex, Complex> f)
     {
-        var result = a.AsTyped<Complex>().Map(f);
+        var result = a.Operand<Complex>().Map(f);
         if (a.DType == DType.Complex64) RoundC64(result.Buffer);
-        return NDArray.FromTyped(result, a.DType);
+        return NDArray.Result(result, a.DType);
     }
 
     /// <summary>complex → real (abs, real part, imaginary part, angle), in the real dtype of the parts.</summary>
     public static NDArray ToReal(NDArray a, Func<Complex, double> f)
     {
         var rd = a.DType.RealPart();
-        var r = NDArray.FromTyped(a.AsTyped<Complex>().Map(f), DType.Float64);
+        var r = NDArray.Result(a.Operand<Complex>().Map(f), DType.Float64);
         return rd == DType.Float64 ? r : r.AsType(rd);
     }
 
     /// <summary>complex → bool.</summary>
-    public static NDArray Test(NDArray a, Func<Complex, bool> test) => NDArray.FromTyped(a.AsTyped<Complex>().Map(test), DType.Bool);
+    public static NDArray Test(NDArray a, Func<Complex, bool> test) => NDArray.Result(a.Operand<Complex>().Map(test), DType.Bool);
 
     /// <summary>Builds a complex array from real and imaginary parts (broadcast together).</summary>
     public static NDArray FromParts(NDArray re, NDArray im, DType complexType)

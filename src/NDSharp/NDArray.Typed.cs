@@ -16,6 +16,13 @@ public sealed partial class NDArray
         return new NDArray<T>((T[])Buffer, Shape, Strides, Size == 0 ? 0 : Offset);   // an empty view reaches no element
     }
 
+    /// <summary>As <see cref="AsTyped{T}"/>, for a view that lives only as long as the operation reading it: the shape and strides
+    /// are this array's own, not copies.</summary>
+    internal NDArray<T> Operand<T>() => NDArray<T>.Unchecked((T[])Buffer, Shape, Strides, Size == 0 ? 0 : Offset);
+
+    /// <summary>The dynamic face of an array an operation has just created and nobody else holds: nothing is copied.</summary>
+    internal static NDArray Result<T>(NDArray<T> array, DType dtype) => new(dtype, array.Buffer, array.ShapeArray, array.StridesArray, array.Offset, null);
+
     /// <summary>The dynamic face of a typed array: it shares the buffer, with the same shape, strides and offset. The dtype is explicit,
     /// because one CLR type serves several dtypes (dates, the two complex types), and must be stored as <typeparamref name="T"/>.</summary>
     public static NDArray FromTyped<T>(NDArray<T> array, DType dtype)

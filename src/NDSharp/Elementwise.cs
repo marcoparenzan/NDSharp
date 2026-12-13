@@ -113,55 +113,55 @@ internal static class Ew
     private readonly struct NumBinary<TK>(NDArray a, NDArray b, DType dtype) : INumberVisitor<NDArray> where TK : struct, INumBinary
     {
         public NDArray Visit<T>() where T : unmanaged, INumber<T>
-            => NDArray.FromTyped(Elementwise.Apply<T, T, T, NumOperator<T, TK>>(a.AsTyped<T>(), b.AsTyped<T>()), dtype);
+            => NDArray.Result(Elementwise.Apply<T, T, T, NumOperator<T, TK>>(a.Operand<T>(), b.Operand<T>()), dtype);
     }
 
     private readonly struct IntBinary<TK>(NDArray a, NDArray b, DType dtype) : IIntegerVisitor<NDArray> where TK : struct, IIntBinary
     {
         public NDArray Visit<T>() where T : unmanaged, IBinaryInteger<T>
-            => NDArray.FromTyped(Elementwise.Apply<T, T, T, IntOperator<T, TK>>(a.AsTyped<T>(), b.AsTyped<T>()), dtype);
+            => NDArray.Result(Elementwise.Apply<T, T, T, IntOperator<T, TK>>(a.Operand<T>(), b.Operand<T>()), dtype);
     }
 
     private readonly struct FloatBinary<TK>(NDArray a, NDArray b, DType dtype) : IFloatVisitor<NDArray> where TK : struct, IFloatBinary
     {
         public NDArray Visit<T>() where T : unmanaged, IFloatingPointIeee754<T>
-            => NDArray.FromTyped(Elementwise.Apply<T, T, T, FloatOperator<T, TK>>(a.AsTyped<T>(), b.AsTyped<T>()), dtype);
+            => NDArray.Result(Elementwise.Apply<T, T, T, FloatOperator<T, TK>>(a.Operand<T>(), b.Operand<T>()), dtype);
     }
 
     private readonly struct Comparison<TK>(NDArray a, NDArray b) : INumberVisitor<NDArray> where TK : struct, INumCompare
     {
         public NDArray Visit<T>() where T : unmanaged, INumber<T>
-            => NDArray.FromTyped(Elementwise.Apply<T, T, bool, CompareOperator<T, TK>>(a.AsTyped<T>(), b.AsTyped<T>()), DType.Bool);
+            => NDArray.Result(Elementwise.Apply<T, T, bool, CompareOperator<T, TK>>(a.Operand<T>(), b.Operand<T>()), DType.Bool);
     }
 
     private readonly struct NumUnary<TK>(NDArray a) : INumberVisitor<NDArray> where TK : struct, INumUnary
     {
         public NDArray Visit<T>() where T : unmanaged, INumber<T>
-            => NDArray.FromTyped(Elementwise.Apply<T, T, UnNumOperator<T, TK>>(a.AsTyped<T>()), a.DType);
+            => NDArray.Result(Elementwise.Apply<T, T, UnNumOperator<T, TK>>(a.Operand<T>()), a.DType);
     }
 
     private readonly struct FloatUnary<TK>(NDArray a) : IFloatVisitor<NDArray> where TK : struct, IFloatUnary
     {
         public NDArray Visit<T>() where T : unmanaged, IFloatingPointIeee754<T>
-            => NDArray.FromTyped(Elementwise.Apply<T, T, UnFloatOperator<T, TK>>(a.AsTyped<T>()), a.DType);
+            => NDArray.Result(Elementwise.Apply<T, T, UnFloatOperator<T, TK>>(a.Operand<T>()), a.DType);
     }
 
     private readonly struct FloatTest<TK>(NDArray a) : IFloatVisitor<NDArray> where TK : struct, IFloatPredicate
     {
         public NDArray Visit<T>() where T : unmanaged, IFloatingPointIeee754<T>
-            => NDArray.FromTyped(Elementwise.Apply<T, bool, PredicateOperator<T, TK>>(a.AsTyped<T>()), DType.Bool);
+            => NDArray.Result(Elementwise.Apply<T, bool, PredicateOperator<T, TK>>(a.Operand<T>()), DType.Bool);
     }
 
     private readonly struct Rounding(NDArray a, int decimals) : IFloatVisitor<NDArray>
     {
         public NDArray Visit<T>() where T : unmanaged, IFloatingPointIeee754<T>
-            => NDArray.FromTyped(a.AsTyped<T>().Round(decimals), a.DType);
+            => NDArray.Result(a.Operand<T>().Round(decimals), a.DType);
     }
 
     private readonly struct Selection(NDArray condition, NDArray x, NDArray y, DType dtype) : IElementVisitor<NDArray>
     {
         public NDArray Visit<T>() where T : unmanaged
-            => NDArray.FromTyped(Elementwise.Select(condition.AsTyped<bool>(), x.AsTyped<T>(), y.AsTyped<T>()), dtype);
+            => NDArray.Result(Elementwise.Select(condition.Operand<bool>(), x.Operand<T>(), y.Operand<T>()), dtype);
     }
 
     // ================================================================ binary
