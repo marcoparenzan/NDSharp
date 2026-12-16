@@ -11,6 +11,14 @@ dotnet add package NDSharp --version 2.8.1-net11-preview.4
 `NDSharp.Frame`, `NDSharp.Image` and `NDSharp.Wavelets` are 2.5.1-net11-preview.2, `NDSharp.Plot` 2.6.3-net11-preview.3,
 `NDSharp.Mathema` 0.1.0-net11-preview.1. `NDSharp` and `MathemaSharp.Arrays` are released together: update both or neither.
 
+## Notebook kernel
+
+The `ndsharp` kernel of JupyterSharp (C# cells with NDSharp, its MathemaSharp bridge, Frame, Plot, Image and Wavelets already referenced) installs from the NuGet feed:
+
+```powershell
+D:\Dev\Science\ScienceSharp\Install-Kernels.ps1 -Kernels ndsharp -Register
+```
+
 ## Typed arrays
 
 `array.AsTyped<double>()` gives the `NDArray<double>` of `MathemaSharp.Arrays` over the same storage; `NDArray.FromTyped(typed, array.DType)`
