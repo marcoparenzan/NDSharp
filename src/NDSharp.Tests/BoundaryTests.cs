@@ -32,7 +32,7 @@ public partial class BoundaryTests
         ["NDSharp/Complex.cs"] = "complex128 is System.Numerics.Complex",
         ["NDSharp/DType.cs"] = "the dtypes",
         ["NDSharp/Dispatch.cs"] = "the choice of the element type",
-        ["NDSharp/Fft.cs"] = "NumPy transforms in float64 and complex128",
+        ["NDSharp/Fft.cs"] = "the dynamic face: complex arrays are stored as System.Numerics.Complex, frequencies are float64",
         ["NDSharp/Generator.cs"] = "random draws",
         ["NDSharp/GeneratorDistributions.cs"] = "random draws",
         ["NDSharp/KernelPath.cs"] = "quantile probabilities and histogram edges, float64 in NumPy",

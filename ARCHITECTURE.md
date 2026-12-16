@@ -67,7 +67,7 @@ MathemaSharp.
 
 `DType` and related helpers describe numeric types and promotion/casting rules. The `np` partial class forms the NumPy-shaped public facade, split into creation, shape operations, elementwise operations, products, statistics, and linear algebra files. Implementation helpers handle broadcasting, indexing, assignment and casting.
 
-The core also contains complex and temporal operations, FFT, eigendecomposition, and PCG64-based random generation. It references the BCL-only projects `MathemaSharp.Arrays` (loops and views), `MathemaSharp.Kernels` (FFT and the kernels under `Arrays`) and `MathemaSharp.LinearAlgebra`; `KernelPath` takes reductions, order statistics, scans and sorting to `Arrays`. It has no external package references and no Python runtime dependency. Some implementation paths use unsafe code; the project explicitly enables it.
+The core also contains complex and temporal operations, FFT, eigendecomposition, and PCG64-based random generation. It references the BCL-only projects `MathemaSharp.Arrays` (loops and views), `MathemaSharp.Kernels` (the line transform behind `MathemaSharp.Arrays.ArrayFourier`, which `Fft` delegates to, and the kernels under `Arrays`) and `MathemaSharp.LinearAlgebra`; `KernelPath` takes reductions, order statistics, scans and sorting to `Arrays`. It has no external package references and no Python runtime dependency. Some implementation paths use unsafe code; the project explicitly enables it.
 
 Views are an ownership consideration: consumers should not assume a new array-shaped result always owns independent storage. `Copy()` provides an explicit isolation boundary.
 

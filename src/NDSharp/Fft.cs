@@ -4,68 +4,63 @@
 // root for full license information.
 
 using System.Numerics;
+using MathemaSharp.Arrays;
 using MathemaSharp.Kernels;
 
 namespace NDSharp;
 
-/// <summary><c>numpy.fft</c>. The transform of one line (radix-2 for power-of-two lengths, Bluestein otherwise, exact twiddle factors, the Hermitian completion of real data, the
-/// half-spectrum inverse, the scales and the frequencies) is <c>MathemaSharp.Kernels.Fourier</c>; this class does what the arrays need: axes, padding and cropping, dtypes,
-/// the multi-dimensional passes.</summary>
+/// <summary><c>numpy.fft</c> as a face over <see cref="ArrayFourier"/> of <c>MathemaSharp.Arrays</c>: this class chooses the number type from the
+/// dtype and converts. As in NumPy 2, float16, float32 and complex64 are transformed in single precision; every other dtype in double.</summary>
 public static class Fft
 {
-    private static DType OutputType(NDArray a) => a.DType is DType.Float32 or DType.Float16 or DType.Complex64
-        or DType.Int8 or DType.UInt8 or DType.Int16 or DType.UInt16 or DType.Bool ? DType.Complex64 : DType.Complex128;
+    private static bool IsSingle(NDArray a) => a.DType is DType.Float32 or DType.Float16 or DType.Complex64;
 
-    private static double Scale(string? norm, int n, bool inverse) => Fourier.Scale(norm switch
+    private static FourierNorm Norm(string? norm) => norm switch
     {
         null or "backward" => FourierNorm.Backward,
         "ortho" => FourierNorm.Ortho,
         "forward" => FourierNorm.Forward,
         _ => throw new NDValueException($"Invalid norm value {norm}; should be \"backward\", \"ortho\" or \"forward\"."),
-    }, n, inverse);
+    };
 
-    /// <summary>Crops or zero-pads <paramref name="a"/> to <paramref name="n"/> along <paramref name="axis"/>.</summary>
-    private static NDArray Resize(NDArray a, int n, int axis)
+    private static void CheckLength(int length)
     {
-        int cur = a.Shape[axis];
-        if (cur == n) return a;
-        var idx = Enumerable.Repeat<NDIndex>(Slice.All, a.Ndim).ToArray();
-        if (n < cur)
-        {
-            idx[axis] = new Slice(0, n);
-            return a.Get(idx);
-        }
-        var shape = (int[])a.Shape.Clone();
-        shape[axis] = n;
-        var z = np.Zeros(shape, a.DType);
-        idx[axis] = new Slice(0, cur);
-        z.Put(a, idx);
-        return z;
+        if (length < 1) throw new NDValueException($"Invalid number of FFT data points ({length}) specified.");
+    }
+
+    // The values as complex numbers of the type that computes: NDSharp holds complex64 and complex128 alike as System.Numerics.Complex.
+    private static NDArray<Complex<T>> Typed<T>(NDArray a) where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
+    {
+        var values = (Complex[])a.CastTo(DType.Complex128).Copy().Buffer;
+        var typed = new Complex<T>[values.Length];
+        for (int i = 0; i < typed.Length; i++) typed[i] = new(T.CreateTruncating(values[i].Real), T.CreateTruncating(values[i].Imaginary));
+        return NDArray<Complex<T>>.Wrap(typed, a.Shape);
+    }
+
+    private static NDArray<T> Real<T>(NDArray<Complex<T>> a) where T : IFloatingPointIeee754<T>, IMinMaxValue<T> => a.Map(z => z.Real);
+
+    private static NDArray Dynamic<T>(NDArray<Complex<T>> a) where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
+    {
+        var values = a.ToArray();
+        var wide = new Complex[values.Length];
+        for (int i = 0; i < wide.Length; i++) wide[i] = new(double.CreateTruncating(values[i].Real), double.CreateTruncating(values[i].Imaginary));
+        return new NDArray(typeof(T) == typeof(float) ? DType.Complex64 : DType.Complex128, wide, a.Shape.ToArray());
     }
 
     private static NDArray Along(NDArray input, int? n, int axis, string? norm, bool inverse)
     {
         if (input.Ndim == 0) throw new NDValueException("Invalid number of FFT data points (0) specified.");
         int ax = np.NormalizeAxis(axis, input.Ndim);
-        var outType = OutputType(input);
-        var a = input.CastTo(outType);
-        int len = n ?? a.Shape[ax];
-        if (len < 1) throw new NDValueException($"Invalid number of FFT data points ({len}) specified.");
-        a = Resize(a, len, ax);
-        var moved = np.MoveAxis(a, ax, -1).Copy();
-        var buf = (Complex[])moved.Buffer;
-        double scale = Scale(norm, len, inverse);
-        bool realInput = !input.DType.IsComplex() && !inverse;
-        var line = new Complex[len];
-        for (int s = 0; s < buf.Length; s += len)
-        {
-            Array.Copy(buf, s, line, 0, len);
-            Fourier.Transform(line, inverse);
-            if (realInput) Fourier.MakeHermitian(line);
-            for (int i = 0; i < len; i++) buf[s + i] = scale == 1.0 ? line[i] : line[i] * scale;
-        }
-        if (outType == DType.Complex64) Cx.RoundC64(buf);
-        return np.MoveAxis(moved, -1, ax).Copy();
+        int length = n ?? input.Shape[ax];
+        CheckLength(length);
+        return IsSingle(input) ? Run<float>(input, length, ax, Norm(norm), inverse) : Run<double>(input, length, ax, Norm(norm), inverse);
+    }
+
+    private static NDArray Run<T>(NDArray input, int n, int axis, FourierNorm norm, bool inverse) where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
+    {
+        var a = Typed<T>(input);
+        if (inverse) return Dynamic(a.Ifft(n, axis, norm));
+        return Dynamic(input.DType.IsComplex() ? a.Fft(n, axis, norm) : Real(a).Fft(n, axis, norm));
     }
 
     public static NDArray FFT(NDArray a, int? n = null, int axis = -1, string? norm = null) => Along(a, n, axis, norm, false);
@@ -93,34 +88,29 @@ public static class Fft
     public static NDArray RFFT(NDArray a, int? n = null, int axis = -1, string? norm = null)
     {
         if (a.DType.IsComplex()) throw new NDTypeException("rfft requires real input");
-        var full = Along(a, n, axis, norm, false); // real input: already exactly Hermitian (see MakeHermitian)
+        if (a.Ndim == 0) throw new NDValueException("Invalid number of FFT data points (0) specified.");
         int ax = np.NormalizeAxis(axis, a.Ndim);
-        int keep = full.Shape[ax] / 2 + 1;
-        var idx = Enumerable.Repeat<NDIndex>(Slice.All, full.Ndim).ToArray();
-        idx[ax] = new Slice(0, keep);
-        return full.Get(idx).Copy();
+        int length = n ?? a.Shape[ax];
+        CheckLength(length);
+        return IsSingle(a)
+            ? Dynamic(Real(Typed<float>(a)).Rfft(length, ax, Norm(norm)))
+            : Dynamic(Real(Typed<double>(a)).Rfft(length, ax, Norm(norm)));
     }
 
     /// <summary>numpy <c>irfft</c>: real signal from a Hermitian half-spectrum.</summary>
     public static NDArray IRFFT(NDArray a, int? n = null, int axis = -1, string? norm = null)
     {
         int ax = np.NormalizeAxis(axis, a.Ndim);
-        int m = a.Shape[ax];
-        int len = n ?? 2 * (m - 1);
-        if (len < 1) throw new NDValueException($"Invalid number of FFT data points ({len}) specified.");
-        var outType = OutputType(a);
-        var half = Resize(a.CastTo(outType), len / 2 + 1, ax);
-        var moved = np.MoveAxis(half, ax, -1).Copy();
-        var src = (Complex[])moved.Buffer;
-        int hl = len / 2 + 1;
-        int lines = src.Length / hl;
-        var result = new double[lines * len];
-        double scale = Scale(norm, len, true);
-        for (int l = 0; l < lines; l++) Fourier.InverseReal(src.AsSpan(l * hl, hl), result.AsSpan(l * len, len), scale);
-        var shape = moved.Shape[..^1].Concat(new[] { len }).ToArray();
-        var r = new NDArray(DType.Float64, result, shape);
-        var real = outType == DType.Complex64 ? r.AsType(DType.Float32) : r;
-        return np.MoveAxis(real, -1, ax).Copy();
+        int length = n ?? 2 * (a.Shape[ax] - 1);
+        CheckLength(length);
+        if (!IsSingle(a))
+        {
+            var wide = Typed<double>(a).Irfft(length, ax, Norm(norm));
+            return new NDArray(DType.Float64, wide.ToArray(), wide.Shape.ToArray());
+        }
+        var narrow = Typed<float>(a).Irfft(length, ax, Norm(norm));
+        var result = new NDArray(DType.Float32, narrow.ToArray(), narrow.Shape.ToArray());
+        return a.DType == DType.Float16 ? result.AsType(DType.Float16) : result;
     }
 
     public static NDArray FFTShift(NDArray a, int[]? axes = null)

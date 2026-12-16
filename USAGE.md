@@ -385,6 +385,7 @@ var reconstructed = Fft.IFFT(frequencyDomain);
 - `Random(int[]? size = null)`: Float64 samples in `[0,1)`; null size means a scalar.
 - `Uniform(low, high, size)` and `Normal(loc, scale, size)` have scalar and broadcast-array parameter forms.
 - `Fft.FFT(a, n = null, axis = -1, norm = null)` and `IFFT` use the final axis by default. FFT is complex-valued even for real input.
+- Precision follows NumPy 2: float16, float32 and complex64 are transformed in single precision (result complex64); every other dtype in double (complex128). For a typed transform in any IEEE type, decimal included, use `ArrayFourier` of `MathemaSharp.Arrays` (`array.Fft()`, `Rfft()`, `Irfft()`).
 - `FFT2`/`IFFT2`, `FFTN`/`IFFTN` handle multiple axes; `RFFT`/`IRFFT` handle real-transform conventions.
 - `FFTFreq(n, d = 1)` returns bins for sample spacing `d`; `FFTShift` and `IFFTShift` reorder bins, not transform values.
 
