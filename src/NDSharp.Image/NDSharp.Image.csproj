@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -9,7 +9,7 @@
     <NoWarn>$(NoWarn);CS8981</NoWarn>
     <!-- NuGet package metadata: cv2-shaped image operations on NDSharp arrays (OpenCV via OpenCvSharp). -->
     <PackageId>NDSharp.Image</PackageId>
-    <Version>2.5.1-net11-preview.3</Version>
+    <Version>2.5.1-net11-preview.4</Version>
     <Authors>Marco Parenzan</Authors>
     <Description>NDSharp.Image — OpenCV-style image processing (imread, cvtColor, filters, morphology, warps, features) on NDSharp arrays, backed by OpenCvSharp. No Python dependency.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

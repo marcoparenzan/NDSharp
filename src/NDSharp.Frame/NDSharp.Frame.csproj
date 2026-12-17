@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
     <!-- NuGet package metadata: pandas-style labelled tables (Series, DataFrame, Index) on typed columns. -->
     <PackageId>NDSharp.Frame</PackageId>
-    <Version>2.5.1-net11-preview.2</Version>
+    <Version>2.5.1-net11-preview.3</Version>
     <Authors>Marco Parenzan</Authors>
     <Description>NDSharp.Frame — pandas-style Series, DataFrame and Index (selection, alignment, missing data, groupby, merge, CSV, pandas-identical printing). No Python dependency.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
     <!-- NuGet package metadata: discrete wavelet transforms (the pywt functionality) on NDSharp arrays. -->
     <PackageId>NDSharp.Wavelets</PackageId>
-    <Version>2.5.1-net11-preview.2</Version>
+    <Version>2.5.1-net11-preview.3</Version>
     <Authors>Marco Parenzan</Authors>
     <Description>NDSharp.Wavelets — discrete wavelet transforms (dwt, idwt, dwt2, idwt2; haar/db/sym/coif/bior/rbio filter banks) on NDSharp arrays. No Python dependency.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

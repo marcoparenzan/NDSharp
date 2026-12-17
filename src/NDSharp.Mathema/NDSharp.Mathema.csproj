@@ -1,11 +1,11 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>NDSharp.Mathema</PackageId>
-    <Version>0.1.0-net11-preview.1</Version>
+    <Version>0.1.0-net11-preview.2</Version>
     <Authors>Marco Parenzan</Authors>
     <Description>Bridge from NDSharp (ndarray with NumPy semantics) to the MathemaSharp libraries: T[], T[,] and Complex&lt;double&gt;[] for every IEEE Generic Math format, and typed linear algebra on NDArray. NDSharp depends on MathemaSharp, not the other way round: this project used to be MathemaSharp.NDSharp.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
