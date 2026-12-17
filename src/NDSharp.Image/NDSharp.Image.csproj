@@ -9,7 +9,7 @@
     <NoWarn>$(NoWarn);CS8981</NoWarn>
     <!-- NuGet package metadata: cv2-shaped image operations on NDSharp arrays (OpenCV via OpenCvSharp). -->
     <PackageId>NDSharp.Image</PackageId>
-    <Version>2.5.1-net11-preview.2</Version>
+    <Version>2.5.1-net11-preview.3</Version>
     <Authors>Marco Parenzan</Authors>
     <Description>NDSharp.Image — OpenCV-style image processing (imread, cvtColor, filters, morphology, warps, features) on NDSharp arrays, backed by OpenCvSharp. No Python dependency.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -18,6 +18,9 @@
     <RepositoryUrl>https://github.com/marcoparenzan/PySharp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\NDSharp\NDSharp.csproj" />
     <PackageReference Include="OpenCvSharp4" Version="4.11.0.20250507" />
