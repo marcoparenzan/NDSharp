@@ -101,23 +101,25 @@ public sealed class Line2D : Artist
     public override IEnumerable<(double X, double Y)> Vertices
         => XAxesCoords || YAxesCoords ? Enumerable.Empty<(double, double)>() : X.Zip(Y);
 
-    private (double x, double y) Map(Axes ax, int i)
+    private Func<int, (double x, double y)> Mapper(Axes ax)
     {
-        double x = XAxesCoords ? ax.Box.Left + X[i] * ax.Box.Width : ax.PxX(X[i]);
-        double y = YAxesCoords ? ax.Box.Bottom - Y[i] * ax.Box.Height : ax.PxY(Y[i]);
-        return (x, y);
+        var box = ax.Box;
+        Func<double, double> mx = XAxesCoords ? v => box.Left + v * box.Width : ax.MapperX();
+        Func<double, double> my = YAxesCoords ? v => box.Bottom - v * box.Height : ax.MapperY();
+        return i => (mx(X[i]), my(Y[i]));
     }
 
     public override void Draw(DrawContext c)
     {
         var ax = c.Axes;
+        var map = Mapper(ax);
         if (LineStyle != "None" && LineStyle != "" && X.Length > 1)
         {
             using var path = new SKPath();
             bool pen = false;
             for (int i = 0; i < X.Length; i++)
             {
-                var (px, py) = Map(ax, i);
+                var (px, py) = map(i);
                 if (!double.IsFinite(px) || !double.IsFinite(py)) { pen = false; continue; }
                 if (!pen) { path.MoveTo((float)px, (float)py); pen = true; } else path.LineTo((float)px, (float)py);
             }
@@ -127,7 +129,7 @@ public sealed class Line2D : Artist
         if (Marker is not null and not "" and not "None")
             for (int i = 0; i < X.Length; i++)
             {
-                var (px, py) = Map(ax, i);
+                var (px, py) = map(i);
                 if (double.IsFinite(px) && double.IsFinite(py))
                     Markers.Draw(c.Canvas, Marker, px, py, MarkerSize * c.PtPx, WithAlpha(MarkerFace ?? Color, Alpha), WithAlpha(MarkerEdge ?? Color, Alpha), MarkerEdgeWidth * c.PtPx);
             }
@@ -272,9 +274,10 @@ public sealed class Scatter : Artist, IMappable
     public override void Draw(DrawContext c)
     {
         var ax = c.Axes;
+        Func<double, double> mx = ax.MapperX(), my = ax.MapperY();
         for (int i = 0; i < X.Length; i++)
         {
-            double px = ax.PxX(X[i]), py = ax.PxY(Y[i]);
+            double px = mx(X[i]), py = my(Y[i]);
             if (!double.IsFinite(px) || !double.IsFinite(py)) continue;
             double size = Math.Sqrt(Sizes[i % Sizes.Length]) * c.PtPx;
             var face = WithAlpha(FaceColor(i), Alpha);
@@ -423,9 +426,10 @@ public sealed class PolygonPatch : Patch
     protected override SKPath BuildPath(Axes ax)
     {
         var p = new SKPath();
+        Func<double, double> mx = ax.MapperX(), my = ax.MapperY();
         for (int i = 0; i < X.Length; i++)
         {
-            float px = (float)ax.PxX(X[i]), py = (float)ax.PxY(Y[i]);
+            float px = (float)mx(X[i]), py = (float)my(Y[i]);
             if (i == 0) p.MoveTo(px, py); else p.LineTo(px, py);
         }
         if (Closed) p.Close();

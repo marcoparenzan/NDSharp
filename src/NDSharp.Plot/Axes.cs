@@ -174,18 +174,25 @@ public sealed class Axes
     private static double Fwd(double v, string scale) => scale == "log" ? Math.Log10(v) : v;
 
     /// <summary>Pixel x for a data x (box edges at the view limits, honouring inversion and log scale).</summary>
-    public double PxX(double x)
+    public double PxX(double x) => MapperX()(x);
+
+    public double PxY(double y) => MapperY()(y);
+
+    // Finding the view reads all the data: code that maps many values takes the mapper once.
+    internal Func<double, double> MapperX()
     {
         var (a, b) = ViewX();
-        double fa = Fwd(a, XScale), fb = Fwd(b, XScale);
-        return Box.Left + (Fwd(x, XScale) - fa) / (fb - fa) * Box.Width;
+        double fa = Fwd(a, XScale), fb = Fwd(b, XScale), left = Box.Left, width = Box.Width;
+        var scale = XScale;
+        return x => left + (Fwd(x, scale) - fa) / (fb - fa) * width;
     }
 
-    public double PxY(double y)
+    internal Func<double, double> MapperY()
     {
         var (a, b) = ViewY();
-        double fa = Fwd(a, YScale), fb = Fwd(b, YScale);
-        return Box.Bottom - (Fwd(y, YScale) - fa) / (fb - fa) * Box.Height;
+        double fa = Fwd(a, YScale), fb = Fwd(b, YScale), bottom = Box.Bottom, height = Box.Height;
+        var scale = YScale;
+        return y => bottom - (Fwd(y, scale) - fa) / (fb - fa) * height;
     }
 
     public (double X, double Y) ToPx(double x, double y, CoordSpace space) => space switch
@@ -542,7 +549,8 @@ public sealed class Axes
         if (chosen is "best" or "0")
         {
             string[] order = { "upper right", "upper left", "lower left", "lower right", "center left", "center right", "lower center", "upper center", "center" };
-            var verts = Artists.Where(a => a.Visible).SelectMany(a => a.Vertices).Select(v => (PxX(v.X), PxY(v.Y))).Where(p => double.IsFinite(p.Item1) && double.IsFinite(p.Item2)).ToList();
+            Func<double, double> mx = MapperX(), my = MapperY();
+            var verts = Artists.Where(a => a.Visible).SelectMany(a => a.Vertices).Select(v => (mx(v.X), my(v.Y))).Where(p => double.IsFinite(p.Item1) && double.IsFinite(p.Item2)).ToList();
             var lines = Artists.OfType<Line2D>().Where(l => l.Visible && !l.XAxesCoords && !l.YAxesCoords).ToList();
             int best = int.MaxValue;
             chosen = order[0];

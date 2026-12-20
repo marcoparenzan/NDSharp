@@ -14,6 +14,35 @@ public class HighLevelTests
     }
 
     [Fact]
+    public void ALongLineLooksLikeAShortOne()
+    {
+        static SKBitmap Render(int n)
+        {
+            var x = Enumerable.Range(0, n).Select(i => i / (double)(n - 1)).ToArray();
+            var y = x.Select(t => Math.Sin(2 * Math.PI * 3 * t)).ToArray();
+            var fig = new Figure();
+            var ax = fig.AddAxes(GridCell.Single(1, 1, 0));
+            ax.Add(new Line2D(x, y, new SKColor(255, 0, 0)) { LineWidth = 2 });
+            return SKBitmap.Decode(fig.RenderPng());
+        }
+
+        // The same curve with ten times the points: the picture must be the same (and drawing must not be quadratic).
+        using var full = Render(4000);
+        using var reduced = Render(40000);
+        int painted = 0, different = 0;
+        for (int i = 0; i < full.Width; i++)
+            for (int j = 0; j < full.Height; j++)
+            {
+                var a = full.GetPixel(i, j);
+                var b = reduced.GetPixel(i, j);
+                if (a.Red > 200 && a.Green < 100) painted++;
+                if (Math.Abs(a.Green - b.Green) > 160) different++;
+            }
+        Assert.True(painted > 200);
+        Assert.True(different < painted / 20, $"{different} of {painted} pixels differ");
+    }
+
+    [Fact]
     public void QuiverDrawsArrowsInItsColour()
     {
         var fig = new Figure();
