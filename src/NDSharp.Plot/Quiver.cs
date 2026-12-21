@@ -59,9 +59,10 @@ public sealed class Quiver : Artist
         var color = WithAlpha(Color, Alpha);
         using var shaft = Stroke(color, LineWidth * c.PtPx, "-", LineWidth, c.PtPx);
         using var fill = new SKPaint { Color = color, IsAntialias = true, Style = SKPaintStyle.Fill };
+        Func<double, double> mx = ax.MapperX(), my = ax.MapperY();
         for (int i = 0; i < X.Length; i++)
         {
-            double x0 = ax.PxX(X[i]), y0 = ax.PxY(Y[i]), x1 = ax.PxX(X[i] + DX[i]), y1 = ax.PxY(Y[i] + DY[i]);
+            double x0 = mx(X[i]), y0 = my(Y[i]), x1 = mx(X[i] + DX[i]), y1 = my(Y[i] + DY[i]);
             if (!double.IsFinite(x0) || !double.IsFinite(y0) || !double.IsFinite(x1) || !double.IsFinite(y1)) continue;
             double dx = x1 - x0, dy = y1 - y0, len = Math.Sqrt(dx * dx + dy * dy);
             if (len < 0.5) continue;                                // a point, not an arrow

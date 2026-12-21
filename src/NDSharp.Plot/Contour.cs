@@ -67,20 +67,21 @@ public sealed class ContourArtist : Artist, IMappable
         {
             double lv = Levels[li];
             if (lv <= zlo || lv >= zhi) continue;
+            Func<double, double> mx = ax.MapperX(), my = ax.MapperY();
             using var path = new SKPath();
             // Shared geometry preserves physical/nonuniform edges; NDSharp keeps levels, paint and Skia projection.
             foreach (var segment in PlotSharp.RectilinearContours.Trace(Xs, Ys, Z, lv))
-                Seg(path, ax, (segment.X1, segment.Y1), (segment.X2, segment.Y2));
+                Seg(path, mx, my, (segment.X1, segment.Y1), (segment.X2, segment.Y2));
             string style = LineStyle ?? (mono && lv < 0 ? "--" : "-");
             using var paint = Stroke(WithAlpha(LevelColor(li, Levels.Length), Alpha), LineWidth * c.PtPx, style, LineWidth, c.PtPx);
             c.Canvas.DrawPath(path, paint);
         }
     }
 
-    private static void Seg(SKPath p, Axes ax, (double x, double y) a, (double x, double y) b)
+    private static void Seg(SKPath p, Func<double, double> mx, Func<double, double> my, (double x, double y) a, (double x, double y) b)
     {
-        p.MoveTo((float)ax.PxX(a.x), (float)ax.PxY(a.y));
-        p.LineTo((float)ax.PxX(b.x), (float)ax.PxY(b.y));
+        p.MoveTo((float)mx(a.x), (float)my(a.y));
+        p.LineTo((float)mx(b.x), (float)my(b.y));
     }
 
 

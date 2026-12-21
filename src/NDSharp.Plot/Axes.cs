@@ -561,7 +561,7 @@ public sealed class Axes
                 // line segments crossing the candidate box count too
                 foreach (var ln in lines)
                     for (int i = 0; i + 1 < ln.X.Length; i++)
-                        if (SegmentHits(r, PxX(ln.X[i]), PxY(ln.Y[i]), PxX(ln.X[i + 1]), PxY(ln.Y[i + 1]))) cost++;
+                        if (SegmentHits(r, mx(ln.X[i]), my(ln.Y[i]), mx(ln.X[i + 1]), my(ln.Y[i + 1]))) cost++;
                 // candidate must lie inside the axes
                 if (cost < best) { best = cost; chosen = o; }
                 if (best == 0) break;

@@ -43,6 +43,22 @@ public class HighLevelTests
     }
 
     [Fact]
+    public void ALegendOverALongLineIsPlacedQuickly()
+    {
+        var x = Enumerable.Range(0, 30000).Select(i => (double)i).ToArray();
+        var y = x.Select(t => Math.Sin(t / 100)).ToArray();
+        var fig = new Figure();
+        var ax = fig.AddAxes(GridCell.Single(1, 1, 0));
+        ax.Add(new Line2D(x, y, new SKColor(255, 0, 0)) { Label = "signal" });
+        ax.MakeLegend();
+
+        // Choosing the "best" corner visits every segment: that must stay linear in the number of points.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        fig.RenderPng();
+        Assert.True(clock.Elapsed.TotalSeconds < 20, $"rendering took {clock.Elapsed.TotalSeconds:F1} s");
+    }
+
+    [Fact]
     public void QuiverDrawsArrowsInItsColour()
     {
         var fig = new Figure();
