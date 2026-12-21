@@ -24,6 +24,14 @@ Suite-wide points are in [../ScienceSharp/OPENPOINTS.md](../ScienceSharp/OPENPOI
 | N-11 | Contour levels and axis behaviour differ from matplotlib in places; the author chose to keep them and declare the differences (PlotSharp CONTRATTI §7, option c). | decided |
 | N-12 | The 14 notebooks in `src/notebooks` run in JupyterSharp (`#r "nuget:"`, JupyterSharp `preview.4`) and are a gate step (N-8). **They pinned the old local 2.5.0 packages, and `12-heatmap` failed on them** (`Figure.AddColorbar` is newer than 2.5.0). On 2026-10-30 the pins moved to the current feed versions (NDSharp 2.8.1, Frame 2.5.1, Plot 2.6.3, Image 2.5.1, Wavelets 2.5.1, all `-net11-preview`), set once in `src/NDSharp.Notebooks/Program.cs` (`PackageVersions`) and regenerated; all 14 pass. When the feed moves on, change those five constants, regenerate (build the generator with `-p:UseArtifactsOutput=false` so it can find the repo) and run the gate. | done |
 
+## NDSharp.Science (2026-12-21)
+
+- `Lab` works on `double[]`/`Complex[]`; there are no `NDArray` overloads yet.
+- The current figure and the random generator are static, so not thread safe.
+- Numerics are deliberately small (dense elimination, polynomial roots, adaptive Runge-Kutta); they have not been compared
+  against NumPy/SciPy beyond what the 149 lessons of the electronics course exercise (their C# and Python numbers agree).
+- Plot, circuit and sound functions have no unit tests of their own; the course notebooks are what exercises them.
+
 ## Geometry phase 5 — camera and painter ordering
 NDSharp.Plot delegates perspective projection, world/view/projection matrices, aspect normalization, projected-box fit, stable back-to-front sorting and average depth to Camera<T>/DepthOrdering in MathemaSharp.Geometry. Public Plot3D.Project stays unchanged. Artists, Skia paths/paints, frame panes, grid/ticks/text and viewport acquisition remain in NDSharp. Inspected Plot3D.cs and Artists.cs: no existing orthographic projection or 3-D clipping to migrate; the latter contains separate 2-D annotation clipping.
 Fingerprint on 2304 projected points plus scatter/polygon order and ties, including inverted limits, viewport sizes and near-pole/pole views: 5B92443FDF5A7BBD506E3693B9C8F67E05CAE66D822B3A65ADDEBF48324ABF7C. Two baseline runs, post-route run and post-removal engine-order run identical. Original and engine-order harnesses in BuildArtifacts/tmp. Legacy arithmetic retained (including IEEE results for singular views/ranges); no new validation or clipping semantics. Generic constants round from the predecessor's double literals.

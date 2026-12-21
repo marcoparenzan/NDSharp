@@ -46,6 +46,14 @@ public class KernelTests
     }
 
     [Fact]
+    public async Task TheScienceFunctionsAreImported()
+    {
+        var s = await Run(new NDSharpKernel(), "Show(Linspace(0, 1, 3)) + \" \" + Sqrt(16)");
+        Assert.Empty(s.Errors);
+        Assert.Contains("[0.0000 0.5000 1.0000] 4", s.Text.ToString());
+    }
+
+    [Fact]
     public async Task StatePersistsAcrossCells()
     {
         var s = await Run(new NDSharpKernel(), "var x = np.Arange(0, 4);", "np.Sum(x).ToString()");

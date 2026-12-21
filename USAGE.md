@@ -19,6 +19,32 @@ The `ndsharp` kernel of JupyterSharp (C# cells with NDSharp, its MathemaSharp br
 D:\Dev\Science\ScienceSharp\Install-Kernels.ps1 -Kernels ndsharp -Register
 ```
 
+## Science functions for notebooks
+
+`NDSharp.Science` is a static class, `Lab`, with short names for what a science lesson needs. It works on plain `double[]` and
+`Complex[]`, not on `NDArray`. The `ndsharp` kernel imports it (with `System.Math` and `MathemaSharp.Circuits`), so cells need no
+`#r` and no `using`:
+
+```csharp
+var t = Linspace(0, 5, 200);
+var sol = Ode((_, y) => [-y[0]], 0, 5, [1], tEval: t);
+Plot(t, sol.Y[0], Blue, label: "decay");
+Legend(); XLabel("time (s)");
+ShowFigure();
+Console.WriteLine($"end = {sol.Y[0][^1]:F4}");
+```
+
+| Area | Functions |
+| --- | --- |
+| Vectors | `Linspace`, `Logspace`, `Arange`, `Zeros`, `Ones`, `Full`, `Concat`, `Map`, `Find`, `At`, `Interp`, `Trapz`, `CumTrapz`, `CumSum`, `Diff`, `Median`, `Std`, `Rms`, `Db`, `UnwrappedPhase` |
+| Numerics | `Ode`, `FindRoot`, `SolveSystem`, `Integral`, `Matrix`, `Solve`, `Inverse`, `Eigenvalues`, `Expm`, `Roots`, `Poly`, `PolyVal`, `PolyFit`, `Spectrum`, `InverseSpectrum`, `Convolve`, `Filter`, `Hann`, `Hamming`, `Seed`, `Rand`, `Randn` |
+| Figures | `NewFigure`, `Subplot`, `Plot`, `Semilogx`, `Semilogy`, `Loglog`, `Stem`, `Bar`, `FillBetween`, `Image`, `Contour`, `Colorbar`, `Title`, `Legend`, `ShowFigure` |
+| Circuits and media | `CircuitDc`, `CircuitAc`, `CircuitTran`, `Schematic`, `Sound` |
+
+Outside the kernel: `using static NDSharp.Science.Lab;`. `ShowFigure`, `Schematic` and `Sound` send their output to the notebook.
+`Seed`/`Randn` use `System.Random` with a Box-Muller transform, not NumPy's generator: the same seed gives different numbers
+than NumPy.
+
 ## Typed arrays
 
 `array.AsTyped<double>()` gives the `NDArray<double>` of `MathemaSharp.Arrays` over the same storage; `NDArray.FromTyped(typed, array.DType)`

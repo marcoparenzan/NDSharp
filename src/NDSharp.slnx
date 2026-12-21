@@ -16,5 +16,7 @@
   <Project Path="NDSharp.Mathema.Tests/NDSharp.Mathema.Tests.csproj" />
   <Project Path="NDSharp.JupyterSharp.Kernel/NDSharp.JupyterSharp.Kernel.csproj" />
   <Project Path="NDSharp.JupyterSharp.Kernel.Tests/NDSharp.JupyterSharp.Kernel.Tests.csproj" />
+  <Project Path="NDSharp.Science/NDSharp.Science.csproj" />
+  <Project Path="NDSharp.Science.Tests/NDSharp.Science.Tests.csproj" />
 </Solution>
 

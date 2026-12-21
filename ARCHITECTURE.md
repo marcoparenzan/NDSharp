@@ -73,6 +73,10 @@ Views are an ownership consideration: consumers should not assume a new array-sh
 
 ## Companion libraries
 
+`NDSharp.Science` sits above `NDSharp.Plot`, `MathemaSharp.Circuits` and the display support of the JupyterSharp C# kernel. It holds
+one static class, `Lab`, split by area (`Lab.Vectors`, `Lab.Numerics`, `Lab.Plot`, `Lab.Media`), with its own state: the current
+figure and the random generator. It is made for notebook cells, not for concurrent use.
+
 ### Frame
 
 The arithmetic is not Frame's: windows use `MathemaSharp.Kernels.Windows`, correlation and covariance `Statistics.Comoments`, the other reductions and column operations `np.*`. Frame decides what is missing, aligns by label and formats.

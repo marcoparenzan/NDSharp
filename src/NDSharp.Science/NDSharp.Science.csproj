@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <PackageId>NDSharp.Science</PackageId>
+    <Version>0.1.0-net11-preview.1</Version>
+    <Authors>Marco Parenzan</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Description>Short functions for science notebooks in C#: plots over NDSharp.Plot, ODEs, roots, quadrature, linear algebra, FFT, circuits and schematics, sound.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NDSharp\NDSharp.csproj" />
+    <ProjectReference Include="..\NDSharp.Plot\NDSharp.Plot.csproj" />
+    <ProjectReference Include="../../../MathemaSharp/src/libs/MathemaSharp.Circuits/MathemaSharp.Circuits.csproj" />
+    <ProjectReference Include="../../../JupyterSharp/src/JupyterSharp.Kernels.CSharp/JupyterSharp.Kernels.CSharp.csproj" />
+  </ItemGroup>
+</Project>

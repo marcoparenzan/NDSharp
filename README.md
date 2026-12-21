@@ -31,6 +31,7 @@ This repository contains libraries and one command-line tool, `ndsharp`. All pro
 | `NDSharp.Plot` | matplotlib-shaped plotting model and PNG rendering with SkiaSharp | `Figure`, `Axes`, artists |
 | `NDSharp.Image` | OpenCV-backed image operations on NDSharp arrays | `Cv`, `Mats` |
 | `NDSharp.Wavelets` | Double-precision discrete wavelet transforms using PyWavelets filter banks | `Wavelet`, `Dwt` |
+| `NDSharp.Science` | Short functions for science notebooks: plots, ODEs, roots, quadrature, linear algebra, FFT, circuits, schematics, sound | `Lab` |
 
 These are C# APIs inspired by the corresponding Python libraries, not a promise of complete Python API compatibility. Language bindings live in separate repositories, including PySharp and MatSharp.
 

@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>NDSharp.JupyterSharp.Kernel</PackageId>
-    <Version>0.1.0-net11-preview.3</Version>
+    <Version>0.1.0-net11-preview.4</Version>
     <Authors>Marco Parenzan</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>A JupyterSharp kernel plugin for C# cells with NDSharp (ndarray with NumPy semantics), its bridge to MathemaSharp, and the Frame, Plot, Image and Wavelets libraries already referenced: no #r, no #load. NDSharp implements it; JupyterSharp only loads it.</Description>
@@ -15,6 +15,7 @@
   <ItemGroup>
     <!-- JupyterSharp.Kernels.CSharp is the host C# kernel; this plugin wraps it with the NDSharp references and imports. -->
     <ProjectReference Include="../../../JupyterSharp/src/JupyterSharp.Kernels.CSharp/JupyterSharp.Kernels.CSharp.csproj" />
+    <ProjectReference Include="..\NDSharp.Science\NDSharp.Science.csproj" />
     <ProjectReference Include="..\NDSharp\NDSharp.csproj" />
     <ProjectReference Include="..\NDSharp.Mathema\NDSharp.Mathema.csproj" />
     <ProjectReference Include="..\NDSharp.Frame\NDSharp.Frame.csproj" />

@@ -14,7 +14,7 @@ public sealed class NDSharpKernel : IKernel, IVariableInjectable
 {
     public string Id => "ndsharp";
 
-    private readonly CSharpKernel _inner = new(null, LoadLibraries(), ["NDSharp", "NDSharp.Mathema", "System.Numerics"]);
+    private readonly CSharpKernel _inner = new(null, LoadLibraries(), ["NDSharp", "NDSharp.Mathema", "System.Numerics", "System.Math", "NDSharp.Science", "NDSharp.Science.Lab", "MathemaSharp.Circuits"]);
 
     /// <summary>Every NDSharp.* and MathemaSharp.* assembly in the plugin's folder (the ones the cells can use), loaded into the process once.</summary>
     private static List<Assembly> LoadLibraries()
@@ -24,7 +24,7 @@ public sealed class NDSharpKernel : IKernel, IVariableInjectable
         foreach (var path in Directory.GetFiles(directory, "*.dll"))
         {
             var name = Path.GetFileName(path);
-            bool library = name.StartsWith("NDSharp", StringComparison.OrdinalIgnoreCase) || name.StartsWith("MathemaSharp.", StringComparison.OrdinalIgnoreCase);
+            bool library = name.StartsWith("NDSharp", StringComparison.OrdinalIgnoreCase) || name.StartsWith("MathemaSharp.", StringComparison.OrdinalIgnoreCase) || name.StartsWith("PlotSharp", StringComparison.OrdinalIgnoreCase);
             if (!library || name.Contains("JupyterSharp", StringComparison.OrdinalIgnoreCase)) continue; // the plugin itself is not a library for cells
             try { result.Add(Assembly.LoadFrom(path)); } catch (BadImageFormatException) { /* not a managed library */ }
         }
@@ -32,7 +32,11 @@ public sealed class NDSharpKernel : IKernel, IVariableInjectable
     }
 
     public Task ExecuteAsync(string code, IKernelOutputSink sink, CancellationToken cancellationToken)
-        => _inner.ExecuteAsync(code, sink, cancellationToken);
+    {
+        // Numbers in notebooks are written with a point, whatever the language of the machine.
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        return _inner.ExecuteAsync(code, sink, cancellationToken);
+    }
 
     public Task SetVariableAsync(string name, object? value, CancellationToken cancellationToken)
         => _inner.SetVariableAsync(name, value, cancellationToken);
