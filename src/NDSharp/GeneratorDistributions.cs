@@ -352,4 +352,140 @@ public sealed partial class Generator
         for (int i = 0; i < buf.Length; i++) buf[i] = PoissonDouble(lam);
         return new NDArray(DType.Int64, buf, shape);
     }
+
+    // ---------------------------------------------------------------- Weibull, lognormal, binomial
+
+    /// <summary>numpy's <c>Generator.weibull(a)</c>: <c>standard_exponential ** (1 / a)</c>, the same stream as numpy.</summary>
+    public NDArray Weibull(double a, int[]? size = null)
+        => Fill(size, () => a == 0.0 ? 0.0 : Math.Pow(StandardExponentialDouble(), 1.0 / a));
+
+    /// <summary>numpy's <c>Generator.lognormal(mean, sigma)</c>: <c>exp(normal(mean, sigma))</c>, the same stream as numpy.</summary>
+    public NDArray Lognormal(double mean, double sigma, int[]? size = null)
+        => Fill(size, () => Math.Exp(mean + sigma * StandardNormalDouble()));
+
+    /// <summary>numpy's <c>Generator.binomial(n, p)</c> (inversion for small n·p, BTPE otherwise), the same stream as numpy.</summary>
+    public NDArray Binomial(long n, double p, int[]? size = null)
+    {
+        if (n < 0) throw new ArgumentOutOfRangeException(nameof(n), "n < 0");
+        if (double.IsNaN(p) || p < 0.0 || p > 1.0) throw new ArgumentOutOfRangeException(nameof(p), "p must be in [0, 1]");
+        var shape = Shape(size);
+        var buf = new long[NDArray.SizeOf(shape)];
+        for (int i = 0; i < buf.Length; i++) buf[i] = BinomialDraw(n, p);
+        return new NDArray(DType.Int64, buf, shape);
+    }
+
+    private long BinomialDraw(long n, double p)
+    {
+        if (n == 0 || p == 0.0) return 0;
+        if (p <= 0.5)
+            return p * n <= 30.0 ? BinomialInversion(n, p) : BinomialBtpe(n, p);
+        double q = 1.0 - p;
+        return q * n <= 30.0 ? n - BinomialInversion(n, q) : n - BinomialBtpe(n, q);
+    }
+
+    private long BinomialInversion(long n, double p)
+    {
+        double q = 1.0 - p;
+        double qn = Math.Exp(n * Math.Log(q));
+        double np = n * p;
+        long bound = (long)Math.Min(np + 10.0 * Math.Sqrt(np * q + 1), n);
+        long x = 0;
+        double px = qn;
+        double u = _bits.NextDouble();
+        while (u > px)
+        {
+            x++;
+            if (x > bound)
+            {
+                x = 0;
+                px = qn;
+                u = _bits.NextDouble();
+            }
+            else
+            {
+                u -= px;
+                px = ((n - x + 1) * p * px) / (x * q);
+            }
+        }
+        return x;
+    }
+
+    /// <summary>Kachitvichyanukul and Schmeiser's BTPE, as numpy's <c>random_binomial_btpe</c>; <paramref name="p"/> is at most 0.5.</summary>
+    private long BinomialBtpe(long n, double p)
+    {
+        double r = Math.Min(p, 1.0 - p);
+        double q = 1.0 - r;
+        double fm = n * r + r;
+        long m = (long)Math.Floor(fm);
+        double p1 = Math.Floor(2.195 * Math.Sqrt(n * r * q) - 4.6 * q) + 0.5;
+        double xm = m + 0.5;
+        double xl = xm - p1;
+        double xr = xm + p1;
+        double c = 0.134 + 20.5 / (15.3 + m);
+        double a = (fm - xl) / (fm - xl * r);
+        double laml = a * (1.0 + a / 2.0);
+        a = (xr - fm) / (xr * q);
+        double lamr = a * (1.0 + a / 2.0);
+        double p2 = p1 * (1.0 + 2.0 * c);
+        double p3 = p2 + c / laml;
+        double p4 = p3 + c / lamr;
+        double nrq = n * r * q;
+
+        while (true)
+        {
+            double u = _bits.NextDouble() * p4;
+            double v = _bits.NextDouble();
+            long y;
+            if (u <= p1)
+                return (long)Math.Floor(xm - p1 * v + u);
+            if (u <= p2)
+            {
+                double x = xl + (u - p1) / c;
+                v = v * c + 1.0 - Math.Abs(m - x + 0.5) / p1;
+                if (v > 1.0) continue;
+                y = (long)Math.Floor(x);
+            }
+            else if (u <= p3)
+            {
+                y = (long)Math.Floor(xl + Math.Log(v) / laml);
+                if (y < 0 || v == 0.0) continue;
+                v = v * (u - p2) * laml;
+            }
+            else
+            {
+                y = (long)Math.Floor(xr - Math.Log(v) / lamr);
+                if (y > n || v == 0.0) continue;
+                v = v * (u - p3) * lamr;
+            }
+
+            long k = Math.Abs(y - m);
+            if (k > 20 && k < nrq / 2.0 - 1)
+            {
+                double rho = (k / nrq) * ((k * (k / 3.0 + 0.625) + 0.16666666666666666) / nrq + 0.5);
+                double t = -k * k / (2 * nrq);
+                double aa = Math.Log(v);
+                if (aa < t - rho) return y;
+                if (aa > t + rho) continue;
+                double x1 = y + 1, f1 = m + 1, z = n + 1 - m, w = n - y + 1;
+                double x2 = x1 * x1, f2 = f1 * f1, z2 = z * z, w2 = w * w;
+                double bound = xm * Math.Log(f1 / x1) + (n - m + 0.5) * Math.Log(z / w) + (y - m) * Math.Log(w * r / (x1 * q))
+                    + (13680.0 - (462.0 - (132.0 - (99.0 - 140.0 / f2) / f2) / f2) / f2) / f1 / 166320.0
+                    + (13680.0 - (462.0 - (132.0 - (99.0 - 140.0 / z2) / z2) / z2) / z2) / z / 166320.0
+                    + (13680.0 - (462.0 - (132.0 - (99.0 - 140.0 / x2) / x2) / x2) / x2) / x1 / 166320.0
+                    + (13680.0 - (462.0 - (132.0 - (99.0 - 140.0 / w2) / w2) / w2) / w2) / w / 166320.0;
+                if (aa > bound) continue;
+                return y;
+            }
+
+            double sRatio = r / q;
+            double aRatio = sRatio * (n + 1);
+            double f = 1.0;
+            if (m < y)
+                for (long i = m + 1; i <= y; i++) f *= (aRatio / i - sRatio);
+            else if (m > y)
+                for (long i = y + 1; i <= m; i++) f /= (aRatio / i - sRatio);
+            if (v > f) continue;
+            return y;
+        }
+    }
 }
