@@ -32,4 +32,18 @@ public class LegacyRandomStateTests
         Assert.Empty(new LegacyRandomState(1).Permutation(0));
         Assert.Equal(new[] { 0 }, new LegacyRandomState(1).Permutation(1));
     }
+
+    [Fact]
+    public void Doubles_gaussians_and_bounded_integers_match_numpy()
+    {
+        var r = new LegacyRandomState(7);
+        Assert.Equal(new[] { 0.07630828937395717, 0.7799187922401146, 0.4384092314408935 }, new[] { r.NextDouble(), r.NextDouble(), r.NextDouble() });
+        var g = new LegacyRandomState(7);
+        var got = Enumerable.Range(0, 5).Select(_ => g.NextGaussian()).ToArray();
+        double[] want = { 1.690525703800356, -0.4659373705408328, 0.0328201636785844, 0.40751628299650783, -0.7889230286257386 };
+        for (int i = 0; i < 5; i++) Assert.Equal(want[i], got[i], 14);
+        var b = new LegacyRandomState(7);
+        Assert.Equal(new ulong[] { 4, 9, 6, 3, 3 }, Enumerable.Range(0, 5).Select(_ => b.RandomBounded(9)).ToArray());
+        Assert.Equal(new ulong[] { 650496783975, 396459895993 }, new[] { b.RandomBounded((1UL << 40) - 1), b.RandomBounded((1UL << 40) - 1) });
+    }
 }

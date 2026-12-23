@@ -40,4 +40,4 @@ Geometry 39/39 across four formats; MathemaSharp solution 896 passed, zero warni
 ## Update 2026-12-23: Generator distributions
 
 - `Generator.Weibull`, `Lognormal`, `Binomial` (inversion and BTPE) and `LegacyRandomState` (MT19937 seeded from an unsigned integer: `NextUInt32`, `RandomInterval`, `Permutation`) are numpy-exact; values come from real numpy 2.5.3. Version `2.8.1-net11-preview.7`, published on the public feed.
-- Still open: the legacy `np.random.*` functions in PySharp are not yet routed through `LegacyRandomState`, so they are not bit-compatible with numpy.
+- `LegacyRandomState` also has `NextUInt64`, `NextDouble`, `NextGaussian` and `RandomBounded` (version `.8`); PySharp's legacy `np.random.*` and `RandomState` now use it and are numpy-exact for integer seeds.

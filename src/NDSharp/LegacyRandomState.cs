@@ -59,6 +59,62 @@ public sealed class LegacyRandomState
         return y;
     }
 
+    private bool _hasGauss;
+    private double _gauss;
+
+    /// <summary>numpy's 64-bit word: the first 32-bit output is the high half.</summary>
+    public ulong NextUInt64()
+    {
+        ulong hi = NextUInt32();
+        return (hi << 32) | NextUInt32();
+    }
+
+    /// <summary><c>random_sample</c>: 53 random bits in [0, 1).</summary>
+    public double NextDouble()
+    {
+        uint a = NextUInt32() >> 5, b = NextUInt32() >> 6;
+        return (a * 67108864.0 + b) / 9007199254740992.0;
+    }
+
+    /// <summary>The legacy Gaussian (polar Box-Muller with the second value cached), used by <c>randn</c>/<c>normal</c>/<c>standard_normal</c>.</summary>
+    public double NextGaussian()
+    {
+        if (_hasGauss)
+        {
+            _hasGauss = false;
+            double t = _gauss;
+            _gauss = 0.0;
+            return t;
+        }
+        double x1, x2, r2;
+        do
+        {
+            x1 = 2.0 * NextDouble() - 1.0;
+            x2 = 2.0 * NextDouble() - 1.0;
+            r2 = x1 * x1 + x2 * x2;
+        } while (r2 >= 1.0 || r2 == 0.0);
+        double f = Math.Sqrt(-2.0 * Math.Log(r2) / r2);
+        _gauss = f * x1;
+        _hasGauss = true;
+        return f * x2;
+    }
+
+    /// <summary>Uniform integer in [0, rng] as <c>randint</c> draws it (legacy masked rejection): 32-bit words when rng fits in 32 bits, 64-bit words above.</summary>
+    public ulong RandomBounded(ulong rng)
+    {
+        if (rng == 0) return 0;
+        if (rng <= 0xFFFFFFFFUL)
+        {
+            if (rng == 0xFFFFFFFFUL) return NextUInt32();
+            return RandomInterval((uint)rng);
+        }
+        ulong mask = rng;
+        mask |= mask >> 1; mask |= mask >> 2; mask |= mask >> 4; mask |= mask >> 8; mask |= mask >> 16; mask |= mask >> 32;
+        ulong value;
+        while ((value = NextUInt64() & mask) > rng) { }
+        return value;
+    }
+
     /// <summary>Uniform integer in [0, max], by masked rejection on 32-bit words (numpy's <c>random_interval</c>, max below 2^32).</summary>
     public uint RandomInterval(uint max)
     {
