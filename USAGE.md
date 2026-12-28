@@ -40,10 +40,67 @@ Console.WriteLine($"end = {sol.Y[0][^1]:F4}");
 | Numerics | `Ode`, `FindRoot`, `SolveSystem`, `Integral`, `Matrix`, `Solve`, `Inverse`, `Eigenvalues`, `Expm`, `Roots`, `Poly`, `PolyVal`, `PolyFit`, `Spectrum`, `InverseSpectrum`, `Convolve`, `Filter`, `Hann`, `Hamming`, `Seed`, `Rand`, `Randn` |
 | Figures | `NewFigure`, `Subplot`, `Plot`, `Semilogx`, `Semilogy`, `Loglog`, `Stem`, `Bar`, `FillBetween`, `Image`, `Contour`, `Colorbar`, `Title`, `Legend`, `ShowFigure` |
 | Circuits and media | `CircuitDc`, `CircuitAc`, `CircuitTran`, `Schematic`, `Sound` |
+| Matrices and subspaces | `Identity`, `Multiply`, `Transpose`, `FromColumns`, `Column`, `Row`, `Dot`, `Det`, `MatrixRank`, `Rref`, `NullSpace`, `Orth`, `Show` (a matrix on several lines) |
+| Geometry in the plane | `Arrow`, `Polygon`, `TransformedGrid` |
+| Geometry in space | `Space`, `Arrow3`, `Plot3`, `Point3`, `Text3`, `Plane`, `Planes`, `ZLabel` |
 
 Outside the kernel: `using static NDSharp.Science.Lab;`. `ShowFigure`, `Schematic` and `Sound` send their output to the notebook.
 `Seed`/`Randn` use `System.Random` with a Box-Muller transform, not NumPy's generator: the same seed gives different numbers
 than NumPy.
+
+### Geometry and subspaces
+
+```csharp
+double[,] A = Matrix([2, -1], [1, 1]);
+TransformedGrid(A);                              // the unit grid after A
+Arrow(Column(A, 0), Blue); Arrow(Column(A, 1), Orange);
+AxisEqual(); ShowFigure();
+
+NewFigure(7, 6);
+Space(3);                                        // z in [-3, 3], x and y in [-4, 4]: same unit on the three axes
+Planes([[2, -1, 0, 0], [-1, 2, -1, -1]]);        // each plane is [a, b, c, d] of a x + b y + c z = d
+Arrow3([0, 0, 1], Black);
+ShowFigure();
+
+var e = Rref(Matrix([1, 2], [2, 4]));            // e.R, e.Pivots (counted from 0), e.Rank
+Console.WriteLine(Show(NullSpace(Matrix([1, 2], [2, 4]))));
+```
+
+### Eigenvalues, decompositions, complex matrices
+
+```csharp
+double[,] A = Matrix([2, 1], [1, 2]);
+var (values, vectors) = Eig(A);              // complex; column k belongs to values[k]; largest real part first
+var (l, Q) = EigSymmetric(A);                // real, orthonormal columns; EigHermitian for complex matrices
+var (U, S, Vt) = Svd(A);                     // thin form; S decreases
+var L = Cholesky(A);                         // A = L Lᵀ
+var R = MatrixFunction(A, Math.Sqrt);        // f on the eigenvalues of a symmetric or Hermitian matrix
+var c = CharPoly(A);                         // det(tI - A), highest power first
+
+var i = Complex.ImaginaryOne;
+var H = ComplexMatrix([0, -i], [i, 0]);
+Console.WriteLine(Show(Expm(Scale(i, H))));  // complex matrices print with i; Cx(z) formats one number
+var x = new Complex[] { 1, i };
+Console.WriteLine($"{Cx(Inner(x, x))} {Norm(x)}");   // Inner conjugates the first vector
+
+Arrow(1 + 2 * i, Blue); Circle();            // the complex plane
+NewFigure(); Space(3); Surface((x, y) => x * y / 3); ShowFigure();
+```
+
+Also: `Add`, `Subtract`, `Scale`, `Trace`, `Power`, `Outer`, `Adjoint`, `ToComplex`, `Real`, `Imag`, `DftMatrix`.
+
+### Qubits and several systems
+
+```csharp
+var pair = Kron(new double[] { 1, 0 }, new double[] { 0, 1 });   // also Kron of matrices
+Complex[] bell = [Math.Sqrt(0.5), 0, 0, Math.Sqrt(0.5)];
+var rhoA = PartialTrace(Outer(bell, bell), 2, 2);                // state of the first part
+BlochSphere(); Arrow3(Bloch(new Complex[] { 1, 1 }), Blue); ShowFigure();
+```
+
+`NullSpace` returns the special solutions (one for each free variable, as MATLAB's `null(A, 'r')`), not an orthonormal basis.
+`Orth` returns an orthonormal basis from Gram-Schmidt on the pivot columns, not from the singular value decomposition.
+Planes that cross are drawn as a fine mesh sorted by depth: the line where they cross is slightly jagged.
 
 ## Typed arrays
 

@@ -110,6 +110,9 @@ public sealed class Poly3D : Artist3D
 {
     public List<double[][]> Polygons { get; } = new(); // each polygon: array of (x,y,z)
     public SKColor FaceColor { get; set; } = SKColor.Parse("#1f77b4");
+    /// <summary>One colour for each polygon, so that surfaces that cross each other can be sorted by depth in one artist.
+    /// Null: every polygon takes <see cref="FaceColor"/>.</summary>
+    public List<SKColor>? FaceColors { get; set; }
     public SKColor? EdgeColor { get; set; }
     public double LineWidth { get; set; } = 1;
 
@@ -121,9 +124,10 @@ public sealed class Poly3D : Artist3D
 
     public override void Draw(DrawContext c)
     {
-        foreach (var poly in MathemaSharp.Geometry.DepthOrdering.BackToFront(Polygons,
-            p => MathemaSharp.Geometry.DepthOrdering.Average(p.Select(v => Plot3D.Project(c.Axes,v[0],v[1],v[2]).depth))))
+        foreach (var index in MathemaSharp.Geometry.DepthOrdering.BackToFront(Enumerable.Range(0, Polygons.Count),
+            i => MathemaSharp.Geometry.DepthOrdering.Average(Polygons[i].Select(v => Plot3D.Project(c.Axes,v[0],v[1],v[2]).depth))))
         {
+            var poly = Polygons[index];
             using var path = new SKPath();
             for (int i = 0; i < poly.Length; i++)
             {
@@ -131,7 +135,7 @@ public sealed class Poly3D : Artist3D
                 if (i == 0) path.MoveTo((float)px, (float)py); else path.LineTo((float)px, (float)py);
             }
             path.Close();
-            using var fill = new SKPaint { Style = SKPaintStyle.Fill, Color = WithAlpha(FaceColor, Alpha), IsAntialias = true };
+            using var fill = new SKPaint { Style = SKPaintStyle.Fill, Color = WithAlpha(FaceColors is null ? FaceColor : FaceColors[index], Alpha), IsAntialias = true };
             c.Canvas.DrawPath(path, fill);
             if (EdgeColor is { } e)
             {
@@ -139,6 +143,66 @@ public sealed class Poly3D : Artist3D
                 c.Canvas.DrawPath(path, stroke);
             }
         }
+    }
+}
+
+/// <summary>Arrows in 3-D data space: each one runs from (X, Y, Z) to (X + DX, Y + DY, Z + DZ). The head is drawn on the
+/// screen, after projection, so it keeps its size in points (and shrinks on short arrows).</summary>
+public sealed class Quiver3D : Artist3D
+{
+    public double[] X { get; }
+    public double[] Y { get; }
+    public double[] Z { get; }
+    public double[] DX { get; }
+    public double[] DY { get; }
+    public double[] DZ { get; }
+    public SKColor Color { get; set; } = SKColor.Parse("#1f77b4");
+    public double LineWidth { get; set; } = 1.5;
+    /// <summary>Head length in points.</summary>
+    public double HeadLength { get; set; } = 8;
+    /// <summary>Head width as a fraction of its length.</summary>
+    public double HeadAspect { get; set; } = 0.7;
+
+    public Quiver3D(double[] x, double[] y, double[] z, double[] dx, double[] dy, double[] dz)
+    {
+        if (new[] { y, z, dx, dy, dz }.Any(a => a.Length != x.Length))
+            throw new ArgumentException("quiver: x, y, z, dx, dy and dz must have the same number of elements");
+        X = x; Y = y; Z = z; DX = dx; DY = dy; DZ = dz;
+        ZOrder = 2;
+    }
+
+    private static IEnumerable<double> Ends(double[] from, double[] step) => from.Concat(from.Zip(step, (a, b) => a + b));
+
+    public override DataBounds? Bounds => X.Length == 0 ? null : new(Ends(X, DX).Min(), Ends(X, DX).Max(), Ends(Y, DY).Min(), Ends(Y, DY).Max());
+    public override (double, double)? ZBounds => Z.Length == 0 ? null : (Ends(Z, DZ).Min(), Ends(Z, DZ).Max());
+
+    public override void Draw(DrawContext c)
+    {
+        var color = WithAlpha(Color, Alpha);
+        using var shaft = Stroke(color, LineWidth * c.PtPx, "-", LineWidth, c.PtPx);
+        using var fill = new SKPaint { Color = color, IsAntialias = true, Style = SKPaintStyle.Fill };
+        for (int i = 0; i < X.Length; i++)
+        {
+            var (x0, y0, _) = Plot3D.Project(c.Axes, X[i], Y[i], Z[i]);
+            var (x1, y1, _) = Plot3D.Project(c.Axes, X[i] + DX[i], Y[i] + DY[i], Z[i] + DZ[i]);
+            double dx = x1 - x0, dy = y1 - y0, length = Math.Sqrt(dx * dx + dy * dy);
+            if (!double.IsFinite(length) || length < 0.5) continue;      // a point, or an arrow seen head on
+            double ux = dx / length, uy = dy / length;
+            double head = Math.Min(HeadLength * c.PtPx, 0.45 * length), half = head * HeadAspect / 2;
+            c.Canvas.DrawLine((float)x0, (float)y0, (float)(x1 - ux * head * 0.8), (float)(y1 - uy * head * 0.8), shaft);
+            using var tip = new SKPath();
+            tip.MoveTo((float)x1, (float)y1);
+            tip.LineTo((float)(x1 - ux * head - uy * half), (float)(y1 - uy * head + ux * half));
+            tip.LineTo((float)(x1 - ux * head + uy * half), (float)(y1 - uy * head - ux * half));
+            tip.Close();
+            c.Canvas.DrawPath(tip, fill);
+        }
+    }
+
+    public override void DrawLegendHandle(DrawContext c, SKRect box)
+    {
+        using var paint = Stroke(WithAlpha(Color, Alpha), LineWidth * c.PtPx, "-", LineWidth, c.PtPx);
+        c.Canvas.DrawLine(box.Left, box.MidY, box.Right, box.MidY, paint);
     }
 }
 

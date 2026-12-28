@@ -106,7 +106,10 @@ public static partial class Lab
     public static double[] CumTrapz(double[] y, double[] x) { var s = new double[y.Length]; for (int i = 1; i < y.Length; i++) s[i] = s[i - 1] + (y[i] + y[i - 1]) / 2 * (x[i] - x[i - 1]); return s; }
 
     /// <summary>A list of numbers on one line, for printing.</summary>
-    public static string Show(IEnumerable<double> x, string format = "F4") => "[" + string.Join(" ", x.Select(v => v.ToString(format, CultureInfo.InvariantCulture))) + "]";
+    public static string Show(IEnumerable<double> x, string format = "F4") => "[" + string.Join(" ", x.Select(v => Unsigned(v.ToString(format, CultureInfo.InvariantCulture)))) + "]";
+    // a tiny negative number rounds to "-0" or "-0.0000": the sign says nothing there
+    private static string Unsigned(string s) => s.StartsWith('-') && s.Skip(1).All(c => c is '0' or '.') ? s[1..] : s;
+
     public static string Show(IEnumerable<int> x) => "[" + string.Join(" ", x) + "]";
     public static string Show(IEnumerable<Complex> x, string format = "G6") => "[" + string.Join(", ", x.Select(z => Show(z, format))) + "]";
     public static string Show(Complex z, string format = "G6")
