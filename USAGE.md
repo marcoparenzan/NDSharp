@@ -13,7 +13,7 @@ dotnet add package NDSharp --version 2.8.1-net11-preview.7
 
 ## Notebook kernel
 
-The `ndsharp` kernel of JupyterSharp (C# cells with NDSharp, its MathemaSharp bridge, Frame, Plot, Image and Wavelets already referenced) installs from the NuGet feed:
+The `ndsharp` kernel of JupyterSharp (C# cells with NDSharp, its MathemaSharp bridge, Frame, Plot, Image and Wavelets already referenced) installs from the NuGet feed. From 0.1.0-net11-preview.10 (in the local feed since 2027-01-01, not on the public feed) it also carries `MathemaSharp.TimeSeries`: a cell adds `using MathemaSharp.TimeSeries;`.
 
 ```powershell
 D:\Dev\Science\ScienceSharp\Install-Kernels.ps1 -Kernels ndsharp -Register

@@ -54,6 +54,14 @@ public class KernelTests
     }
 
     [Fact]
+    public async Task TheTimeSeriesLibraryNeedsOnlyAUsing()
+    {
+        var s = await Run(new NDSharpKernel(), "using MathemaSharp.TimeSeries;", "ReferenceForecasts.Naive<double>(new double[] { 1, 2, 3 }, 1)[0]");
+        Assert.Empty(s.Errors);
+        Assert.Contains("3", s.Text.ToString());
+    }
+
+    [Fact]
     public async Task StatePersistsAcrossCells()
     {
         var s = await Run(new NDSharpKernel(), "var x = np.Arange(0, 4);", "np.Sum(x).ToString()");
