@@ -45,6 +45,7 @@ Geometry 39/39 across four formats; MathemaSharp solution 896 passed, zero warni
 
 ## NDSharp.Science geometry (2026-12-28)
 
+- Kernel 0.1.0-net11-preview.11: carries `MathemaSharp.TimeSeries` preview.6 (frequency domain, interventions, transfer functions, cointegration) for the time series course.
 - Added for the linear algebra course: `Quiver3D` and `Poly3D.FaceColors` in NDSharp.Plot (`2.6.3-net11-preview.9`); `Rref`, `NullSpace`, `Orth`, matrix helpers, 2-D and 3-D drawing in NDSharp.Science (`0.1.0-net11-preview.4`, kernel `preview.7`); then `Lab.Spectral` (eigenvalues, SVD, Cholesky, matrix functions, complex matrices), complex arrows, `Circle`, `Surface` (NDSharp.Science `0.1.0-net11-preview.5`, kernel `preview.8`); then `Lab.Quantum` (`Kron`, `PartialTrace`, `Bloch`, `BlochSphere`; `0.1.0-net11-preview.6`, kernel `preview.9`).
 - `Svd` takes real matrices only.
 - `Eig` of a defective matrix returns nearly parallel eigenvectors with no warning. `EigHermitian` with repeated eigenvalues is covered by one test, on a real matrix.
