@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.Loader;
 using JupyterSharp.Kernels.Abstractions;
 using JupyterSharp.Kernels.CSharp;
 
@@ -26,9 +27,18 @@ public sealed class NDSharpKernel : IKernel, IVariableInjectable
             var name = Path.GetFileName(path);
             bool library = name.StartsWith("NDSharp", StringComparison.OrdinalIgnoreCase) || name.StartsWith("MathemaSharp.", StringComparison.OrdinalIgnoreCase) || name.StartsWith("PlotSharp", StringComparison.OrdinalIgnoreCase);
             if (!library || name.Contains("JupyterSharp", StringComparison.OrdinalIgnoreCase)) continue; // the plugin itself is not a library for cells
-            try { result.Add(Assembly.LoadFrom(path)); } catch (BadImageFormatException) { /* not a managed library */ }
+            try { result.Add(Load(path)); } catch (BadImageFormatException) { /* not a managed library */ }
         }
         return result;
+    }
+
+    /// <summary>The copy already in the process, if another kernel (MatSharp) loaded the library from its own folder:
+    /// a second one with the same name cannot be loaded, and cells must see the types the other kernel uses.</summary>
+    internal static Assembly Load(string path)
+    {
+        var name = Path.GetFileNameWithoutExtension(path);
+        return AssemblyLoadContext.Default.Assemblies.FirstOrDefault(a => string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase))
+            ?? Assembly.LoadFrom(path);
     }
 
     public Task ExecuteAsync(string code, IKernelOutputSink sink, CancellationToken cancellationToken)

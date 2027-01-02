@@ -25,4 +25,7 @@
     <ProjectReference Include="..\NDSharp.Image\NDSharp.Image.csproj" />
     <ProjectReference Include="..\NDSharp.Wavelets\NDSharp.Wavelets.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="NDSharp.JupyterSharp.Kernel.Tests" />
+  </ItemGroup>
 </Project>
