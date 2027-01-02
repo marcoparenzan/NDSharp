@@ -13,6 +13,7 @@ public partial class BoundaryTests
 {
     static readonly Dictionary<string, string> Boundaries = new()
     {
+        ["NDSharp/NpyFormat.cs"] = "file bytes decoded to the stored element types",
         ["NDSharp.Frame/Binning.cs"] = "pandas cuts in float64, like NumPy histogram edges",
         ["NDSharp.Frame/Column.cs"] = "the dynamic column: pandas float64 storage",
         ["NDSharp.Frame/Csv.cs"] = "text to values",

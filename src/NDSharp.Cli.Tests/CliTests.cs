@@ -90,4 +90,28 @@ public class CliTests : IDisposable
 
     [Fact]
     public void SelfTestPasses() => Assert.Equal(0, Run("selftest").Code);
+
+    [Fact]
+    public void NpyFilesAreReadByEveryCommand()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ndsharp-{Guid.NewGuid():N}.npy");
+        var target = Path.ChangeExtension(path, ".csv");
+        File.WriteAllBytes(path, Convert.FromBase64String("k05VTVBZAQB2AHsnZGVzY3InOiAnPGY4JywgJ2ZvcnRyYW5fb3JkZXInOiBUcnVlLCAnc2hhcGUnOiAoMiwgMyksIH0gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAoAAAAAAAAAAAAAAAAAAAhAAAAAAAAA8D8AAAAAAAAQQAAAAAAAAABAAAAAAAAAFEA="));
+        try
+        {
+            var output = new StringWriter();
+            var error = new StringWriter();
+            Assert.Equal(0, NdCli.Run(["convert", path, target], output, error));
+            Assert.Equal(["c0,c1,c2", "0,1,2", "3,4,5"], File.ReadAllLines(target));
+            foreach (var command in new[] { "info", "head", "describe" })
+                Assert.Equal(0, NdCli.Run([command, path], new StringWriter(), error));
+            File.WriteAllText(path, "broken");
+            Assert.Equal(2, NdCli.Run(["info", path], new StringWriter(), error));
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(target);
+        }
+    }
 }

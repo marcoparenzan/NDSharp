@@ -144,10 +144,12 @@ ndsharp info data.csv               # columns, types, non-null counts
 ndsharp head data.csv -n 10         # first rows
 ndsharp describe data.csv           # count, mean, std, quartiles per column
 ndsharp convert data.csv out.json   # or out.csv
+ndsharp describe matrix.npy         # every command also reads NumPy .npy files
 ndsharp selftest
 ```
 
-Reads CSV (`--sep` for another separator); writes JSON records or CSV. Exit codes: 0 ok, 1 unknown command, 2 usage or input
+Reads CSV (`--sep` for another separator) and NumPy `.npy` (one or two dimensions; no datetime or object
+dtypes); writes JSON records or CSV. In C#, `NpyFormat.Read(path)` returns the `NDArray` with any number of dimensions. Exit codes: 0 ok, 1 unknown command, 2 usage or input
 error. Build and test from source: `dotnet test src/NDSharp.Cli.Tests`.
 
 The whole suite, including these packages, can be downloaded with `D:\Dev\Science\ScienceSharp\Install-Suite.ps1 -Download`.

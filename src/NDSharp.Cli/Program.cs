@@ -1,4 +1,5 @@
 using System.Reflection;
+using NDSharp;
 using NDSharp.Frame;
 
 return NdCli.Run(args, Console.Out, Console.Error);
@@ -9,13 +10,15 @@ public static class NdCli
     public const string Usage = """
         ndsharp — NDSharp command line
 
-          ndsharp info <file.csv>                 columns, types, non-null counts
-          ndsharp head <file.csv> [-n N]          first N rows (default 5)
-          ndsharp describe <file.csv>             count/mean/std/min/quartiles/max per column
-          ndsharp convert <in.csv> <out.json>     write the table as JSON (records) or CSV, by output extension
+          ndsharp info <file>                     columns, types, non-null counts
+          ndsharp head <file> [-n N]              first N rows (default 5)
+          ndsharp describe <file>                 count/mean/std/min/quartiles/max per column
+          ndsharp convert <in> <out.json>         write the table as JSON (records) or CSV, by output extension
           ndsharp selftest                        run a built-in check of the Frame library
           ndsharp --version | --help
 
+        Every command that reads a file accepts CSV or NumPy .npy (by extension). A .npy array must have one or two
+        dimensions: one column, or columns c0, c1, ... Datetime and object dtypes are not supported here.
         Options: --sep <c> field separator for CSV input (default ',').
         Exit codes: 0 ok, 1 unknown command, 2 usage or input error.
         """;
@@ -41,7 +44,7 @@ public static class NdCli
                     return 1;
             }
         }
-        catch (Exception ex) when (ex is ArgumentException or IOException or FormatException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is ArgumentException or IOException or FormatException or UnauthorizedAccessException or NDException)
         {
             error.WriteLine($"Error: {ex.Message}");
             return 2;
@@ -64,9 +67,10 @@ public static class NdCli
 
     private static DataFrame Load(string[] args, int fileIndex)
     {
-        if (args.Length <= fileIndex || args[fileIndex].StartsWith('-')) throw new ArgumentException("A CSV file is required.");
+        if (args.Length <= fileIndex || args[fileIndex].StartsWith('-')) throw new ArgumentException("An input file is required.");
         var path = args[fileIndex];
         if (!File.Exists(path)) throw new IOException($"File not found: {path}");
+        if (Path.GetExtension(path).Equals(".npy", StringComparison.OrdinalIgnoreCase)) return FromNpy(NpyFormat.Read(path));
         var sep = Option(args, "--sep");
         if (sep is { Length: not 1 }) throw new ArgumentException("--sep must be a single character.");
         return FromCsv(File.ReadAllText(path), sep is null ? ',' : sep[0]);
@@ -76,6 +80,31 @@ public static class NdCli
     {
         var (cols, names) = Csv.Read(text, new Csv.ReadOptions { Sep = sep });
         return new DataFrame(cols, new NDSharp.Frame.Index(Column.FromObjects(names.ToArray())));
+    }
+
+    /// <summary>A 1-D array becomes one column, a 2-D array one column per array column; names are c0, c1, ...</summary>
+    public static DataFrame FromNpy(NDArray array)
+    {
+        if (array.Ndim is not (1 or 2))
+            throw new ArgumentException($"The .npy array has {array.Ndim} dimensions, shape ({string.Join(", ", array.Shape)}). A table needs 1 or 2.");
+        if (array.DType.IsTemporal()) throw new ArgumentException("Datetime and timedelta .npy arrays are not supported by this command.");
+        int rows = array.Shape[0], cols = array.Ndim == 2 ? array.Shape[1] : 1;
+        if (cols == 0) throw new ArgumentException("The .npy array has no columns.");
+        var columns = new Column[cols];
+        for (var c = 0; c < cols; c++)
+        {
+            var at = Enumerable.Range(0, rows).Select(r => r * array.Strides[0] + (array.Ndim == 2 ? c * array.Strides[1] : 0));
+            columns[c] = array.DType switch
+            {
+                DType.Bool => Column.FromBools(at.Select(o => (bool)array.GetAt(o)).ToArray()),
+                DType.Float16 or DType.Float32 or DType.Float64 => Column.FromDoubles(at.Select(array.GetDouble).ToArray(), array.DType),
+                DType.Complex64 or DType.Complex128 => Column.FromObjects(at.Select(o => (object?)array.GetAt(o)).ToArray()),
+                DType.UInt64 => Column.FromObjects(at.Select(o => (object?)array.GetAt(o)).ToArray()),
+                _ => Column.FromLongs(at.Select(o => System.Convert.ToInt64(array.GetAt(o))).ToArray(), array.DType),
+            };
+        }
+        var names = Enumerable.Range(0, cols).Select(c => (object)$"c{c}").ToArray();
+        return new DataFrame(columns, new NDSharp.Frame.Index(Column.FromObjects(names)));
     }
 
     private static int Describe(DataFrame df, TextWriter output)
