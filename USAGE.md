@@ -21,7 +21,7 @@ D:\Dev\Science\ScienceSharp\Install-Kernels.ps1 -Kernels ndsharp -Register
 
 ## Electromagnetics in the C# kernel
 
-`NDSharp.JupyterSharp.Kernel` 0.1.0-net11-preview.13 carries `MathemaSharp.Electromagnetics` and imports it and
+`NDSharp.JupyterSharp.Kernel` 0.1.0-net11-preview.14 carries `MathemaSharp.Electromagnetics` and imports it and
 `MathemaSharp.Geometry`, so notebooks can use `Electrostatics`, `Vector3<T>` and the rest without a reference.
 
 ## Science functions for notebooks
