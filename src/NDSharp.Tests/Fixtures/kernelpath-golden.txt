@@ -1047,12 +1047,12 @@ SortAndArgSortMatchTheEngine|sort Float64 axis=1	Float64|4,5,6|8E5E7D41C54DEDF7
 ReductionsMatchTheEngineOnEveryAxesCombination|std ddof=1 Float64 specials=True axes=[0,2] keep=False	Float64|5|84F1A09037D58C88
 SortAndArgSortMatchTheEngine|argsort Float64 axis=1	Int64|4,5,6|C03091CD07AFD068
 LinearPercentileMatchesTheEngine|scalar q Float32 specials=True axes=[0,1,2] keep=False quantile=False	Float32||EF1EAF26CEA96EB1
-GradientMatchesTheEngine|gradient Float16 spacing=[0,5] axes=[all]	Float16|4,5,6|08118A4766CCDF9D;Float16|4,5,6|52B3CC54AF498FC7;Float16|4,5,6|8CE3F2B51DEA931B
+GradientMatchesTheEngine|gradient Float16 spacing=[0.5] axes=[all]	Float16|4,5,6|08118A4766CCDF9D;Float16|4,5,6|52B3CC54AF498FC7;Float16|4,5,6|8CE3F2B51DEA931B
 CovMatchesTheEngine|cov Bool rowvar=False bias=False ddof=20	Float64|3,3|D83475C443AC8871
 ReductionsMatchTheEngineOnEveryAxesCombination|sum Float64 specials=True axes=[0,2] keep=True	Float64|1,5,1|B47E1D172B7D3BF8
 SortAndArgSortMatchTheEngine|sort Float64 axis=2	Float64|4,5,6|EDB4B222875080A2
 LinearPercentileMatchesTheEngine|vector q Float32 specials=True axes=[0,1,2] keep=False quantile=False	Float32|5|2FFBD5B3C0EAC455
-GradientMatchesTheEngine|gradient Float16 spacing=[0,5] axes=[0]	Float16|4,5,6|08118A4766CCDF9D
+GradientMatchesTheEngine|gradient Float16 spacing=[0.5] axes=[0]	Float16|4,5,6|08118A4766CCDF9D
 CovMatchesTheEngine|cov y Bool rowvar=False bias=False ddof=20	Float64|5,5|D11D6F3DA7332385
 ReductionsMatchTheEngineOnEveryAxesCombination|prod Float64 specials=True axes=[0,2] keep=True	Float64|1,5,1|0A2767F7257E9358
 SortAndArgSortMatchTheEngine|argsort Float64 axis=2	Int64|4,5,6|353AA357030B74A8
@@ -1061,13 +1061,13 @@ CovMatchesTheEngine|cov Bool rowvar=False bias=False ddof=25	Float64|3,3|D83475C
 SortAndArgSortMatchTheEngine|sort Float64 axis=-1	Float64|4,5,6|EDB4B222875080A2
 CovMatchesTheEngine|cov y Bool rowvar=False bias=False ddof=25	Float64|5,5|D11D6F3DA7332385
 LinearPercentileMatchesTheEngine|vector q Float32 specials=True axes=[0,1,2] keep=False quantile=True	Float32|5|2FFBD5B3C0EAC455
-GradientMatchesTheEngine|gradient Float16 spacing=[0,5] axes=[2]	Float16|4,5,6|8CE3F2B51DEA931B
+GradientMatchesTheEngine|gradient Float16 spacing=[0.5] axes=[2]	Float16|4,5,6|8CE3F2B51DEA931B
 ReductionsMatchTheEngineOnEveryAxesCombination|max Float64 specials=True axes=[0,2] keep=True	Float64|1,5,1|CA742580246946C5
 SortAndArgSortMatchTheEngine|argsort Float64 axis=-1	Int64|4,5,6|353AA357030B74A8
 CovMatchesTheEngine|cov Bool rowvar=False bias=True ddof=	Float64|3,3|834A709BA2534EBE
 LinearPercentileMatchesTheEngine|scalar q Float32 specials=True axes=[0,1,2] keep=True quantile=False	Float32|1,1,1|EF1EAF26CEA96EB1
 ReductionsMatchTheEngineOnEveryAxesCombination|min Float64 specials=True axes=[0,2] keep=True	Float64|1,5,1|A256C8C64D80AB50
-GradientMatchesTheEngine|gradient Float16 spacing=[0,5] axes=[1,2]	Float16|4,5,6|52B3CC54AF498FC7;Float16|4,5,6|8CE3F2B51DEA931B
+GradientMatchesTheEngine|gradient Float16 spacing=[0.5] axes=[1,2]	Float16|4,5,6|52B3CC54AF498FC7;Float16|4,5,6|8CE3F2B51DEA931B
 SortAndArgSortMatchTheEngine|sort transposed Float64	Float64|6,5,4|43211CEFBC547595
 CovMatchesTheEngine|cov y Bool rowvar=False bias=True ddof=	Float64|5,5|6D9C54DEE5660C46
 LinearPercentileMatchesTheEngine|vector q Float32 specials=True axes=[0,1,2] keep=True quantile=False	Float32|5,1,1,1|2FFBD5B3C0EAC455
@@ -1075,12 +1075,12 @@ ReductionsMatchTheEngineOnEveryAxesCombination|mean Float64 specials=True axes=[
 LinearPercentileMatchesTheEngine|scalar q Float32 specials=True axes=[0,1,2] keep=True quantile=True	Float32|1,1,1|EF1EAF26CEA96EB1
 SortAndArgSortMatchTheEngine|argsort transposed Float64	Int64|6,5,4|6E08C5A66C5C27B4
 CovMatchesTheEngine|cov Bool rowvar=False bias=True ddof=0	Float64|3,3|834A709BA2534EBE
-GradientMatchesTheEngine|gradient Float16 spacing=[0,5] axes=[-1]	Float16|4,5,6|8CE3F2B51DEA931B
+GradientMatchesTheEngine|gradient Float16 spacing=[0.5] axes=[-1]	Float16|4,5,6|8CE3F2B51DEA931B
 ReductionsMatchTheEngineOnEveryAxesCombination|var ddof=0 Float64 specials=True axes=[0,2] keep=True	Float64|1,5,1|72BE4A94C62EED5E
 LinearPercentileMatchesTheEngine|vector q Float32 specials=True axes=[0,1,2] keep=True quantile=True	Float32|5,1,1,1|2FFBD5B3C0EAC455
 SortAndArgSortMatchTheEngine|sort flipped Float64	Float64|4,5,6|8E5E7D41C54DEDF7
 LinearPercentileMatchesTheEngine|scalar q Float32 specials=True axes=[-1] keep=False quantile=False	Float32|4,5|B62C113EEBB836F4
-GradientMatchesTheEngine|gradient Float16 spacing=[0,1,2,0,3] axes=[all]	Float16|4,5,6|950A8501A554399F;Float16|4,5,6|B3B25894F1219F6E;Float16|4,5,6|C83118EDAEEBCA1C
+GradientMatchesTheEngine|gradient Float16 spacing=[0.1,2,0.3] axes=[all]	Float16|4,5,6|950A8501A554399F;Float16|4,5,6|B3B25894F1219F6E;Float16|4,5,6|C83118EDAEEBCA1C
 CovMatchesTheEngine|cov y Bool rowvar=False bias=True ddof=0	Float64|5,5|6D9C54DEE5660C46
 SortAndArgSortMatchTheEngine|argsort flipped Float64	Int64|4,5,6|24E8CCB1C93B823C
 ReductionsMatchTheEngineOnEveryAxesCombination|std ddof=0 Float64 specials=True axes=[0,2] keep=True	Float64|1,5,1|89077548F5323C06
@@ -1112,23 +1112,23 @@ GradientMatchesTheEngine|gradient Int32 spacing=[] axes=[-1]	Float64|4,5,6|40761
 CovMatchesTheEngine|cov y Bool rowvar=False bias=True ddof=20	Float64|5,5|D11D6F3DA7332385
 ReductionsMatchTheEngineOnEveryAxesCombination|max Float64 specials=True axes=[0,1,2] keep=False	Float64||74999FD28AB18CCC
 SortAndArgSortMatchTheEngine|argsort Bool axis=0	Int64|4,5,6|470AAE2C6DFD359D
-GradientMatchesTheEngine|gradient Int32 spacing=[0,5] axes=[all]	Float64|4,5,6|4F49136BA0B7D942;Float64|4,5,6|9ABF40A5A57A98FD;Float64|4,5,6|A9A916C2D52BC3D8
+GradientMatchesTheEngine|gradient Int32 spacing=[0.5] axes=[all]	Float64|4,5,6|4F49136BA0B7D942;Float64|4,5,6|9ABF40A5A57A98FD;Float64|4,5,6|A9A916C2D52BC3D8
 CovMatchesTheEngine|cov Bool rowvar=False bias=True ddof=25	Float64|3,3|D83475C443AC8871
 ReductionsMatchTheEngineOnEveryAxesCombination|min Float64 specials=True axes=[0,1,2] keep=False	Float64||74999FD28AB18CCC
 LinearPercentileMatchesTheEngine|vector q Float32 specials=True axes=[-1] keep=True quantile=False	Float32|5,4,5,1|CEC3739A5AF2C6AF
 SortAndArgSortMatchTheEngine|sort Bool axis=1	Bool|4,5,6|C74C02AD15DC1A1E
-GradientMatchesTheEngine|gradient Int32 spacing=[0,5] axes=[0]	Float64|4,5,6|4F49136BA0B7D942
+GradientMatchesTheEngine|gradient Int32 spacing=[0.5] axes=[0]	Float64|4,5,6|4F49136BA0B7D942
 CovMatchesTheEngine|cov y Bool rowvar=False bias=True ddof=25	Float64|5,5|D11D6F3DA7332385
 ReductionsMatchTheEngineOnEveryAxesCombination|mean Float64 specials=True axes=[0,1,2] keep=False	Float64||74999FD28AB18CCC
 LinearPercentileMatchesTheEngine|scalar q Float32 specials=True axes=[-1] keep=True quantile=True	Float32|4,5,1|B62C113EEBB836F4
 SortAndArgSortMatchTheEngine|argsort Bool axis=1	Int64|4,5,6|3248E7EE80869FF9
-GradientMatchesTheEngine|gradient Int32 spacing=[0,5] axes=[2]	Float64|4,5,6|A9A916C2D52BC3D8
+GradientMatchesTheEngine|gradient Int32 spacing=[0.5] axes=[2]	Float64|4,5,6|A9A916C2D52BC3D8
 CovMatchesTheEngine|1-D Bool	Float64||AF5570F5A1810B7A
 ReductionsMatchTheEngineOnEveryAxesCombination|var ddof=0 Float64 specials=True axes=[0,1,2] keep=False	Float64||74999FD28AB18CCC
 SortAndArgSortMatchTheEngine|sort Bool axis=2	Bool|4,5,6|3F98781CAAFDE4FA
 LinearPercentileMatchesTheEngine|vector q Float32 specials=True axes=[-1] keep=True quantile=True	Float32|5,4,5,1|CEC3739A5AF2C6AF
 CovMatchesTheEngine|two 1-D Bool	Float64|2,2|66687AADF862BD77
-GradientMatchesTheEngine|gradient Int32 spacing=[0,5] axes=[1,2]	Float64|4,5,6|9ABF40A5A57A98FD;Float64|4,5,6|A9A916C2D52BC3D8
+GradientMatchesTheEngine|gradient Int32 spacing=[0.5] axes=[1,2]	Float64|4,5,6|9ABF40A5A57A98FD;Float64|4,5,6|A9A916C2D52BC3D8
 ReductionsMatchTheEngineOnEveryAxesCombination|std ddof=0 Float64 specials=True axes=[0,1,2] keep=False	Float64||74999FD28AB18CCC
 SortAndArgSortMatchTheEngine|argsort Bool axis=2	Int64|4,5,6|CFC72268CFF0303C
 CovMatchesTheEngine|strided Bool	Float64|3,3|834A709BA2534EBE
@@ -1136,14 +1136,14 @@ LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[all] keep=F
 CovMatchesTheEngine|cov Float16 rowvar=True bias=False ddof=	Float64|3,3|BF0A7FADA713B956
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[all] keep=False quantile=False	Float64|5|8BD21E8C7CE49AEB
 CovMatchesTheEngine|cov y Float16 rowvar=True bias=False ddof=	Float64|5,5|178CF52419779E1F
-GradientMatchesTheEngine|gradient Int32 spacing=[0,5] axes=[-1]	Float64|4,5,6|A9A916C2D52BC3D8
+GradientMatchesTheEngine|gradient Int32 spacing=[0.5] axes=[-1]	Float64|4,5,6|A9A916C2D52BC3D8
 ReductionsMatchTheEngineOnEveryAxesCombination|var ddof=1 Float64 specials=True axes=[0,1,2] keep=False	Float64||74999FD28AB18CCC
 SortAndArgSortMatchTheEngine|sort Bool axis=-1	Bool|4,5,6|3F98781CAAFDE4FA
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[all] keep=False quantile=True	Float64||C504D97449EB4B8C
 CovMatchesTheEngine|cov Float16 rowvar=True bias=False ddof=0	Float64|3,3|AE18D1D19486F798
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[all] keep=False quantile=True	Float64|5|8BD21E8C7CE49AEB
 SortAndArgSortMatchTheEngine|argsort Bool axis=-1	Int64|4,5,6|CFC72268CFF0303C
-GradientMatchesTheEngine|gradient Int32 spacing=[0,1,2,0,3] axes=[all]	Float64|4,5,6|0A6ABCECA5C640F6;Float64|4,5,6|CAED9A97D6A69A65;Float64|4,5,6|B2B4533B6A4196B9
+GradientMatchesTheEngine|gradient Int32 spacing=[0.1,2,0.3] axes=[all]	Float64|4,5,6|0A6ABCECA5C640F6;Float64|4,5,6|CAED9A97D6A69A65;Float64|4,5,6|B2B4533B6A4196B9
 SortAndArgSortMatchTheEngine|sort transposed Bool	Bool|6,5,4|346C88FA3AA29724
 ReductionsMatchTheEngineOnEveryAxesCombination|std ddof=1 Float64 specials=True axes=[0,1,2] keep=False	Float64||74999FD28AB18CCC
 CovMatchesTheEngine|cov y Float16 rowvar=True bias=False ddof=0	Float64|5,5|7110DFAFE42409F0
@@ -1177,27 +1177,27 @@ CovMatchesTheEngine|cov Float16 rowvar=True bias=False ddof=19	Float64|3,3|67715
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[0] keep=False quantile=True	Float64|5,6|15A82F77A804F4BF
 ReductionsMatchTheEngineOnEveryAxesCombination|std ddof=0 Float64 specials=True axes=[0,1,2] keep=True	Float64|1,1,1|74999FD28AB18CCC
 CovMatchesTheEngine|cov y Float16 rowvar=True bias=False ddof=19	Float64|5,5|1348E92A9CBFF78C
-GradientMatchesTheEngine|gradient Float64 spacing=[0,5] axes=[all]	Float64|4,5,6|702A380C78059819;Float64|4,5,6|43D08FDE9ACC9657;Float64|4,5,6|23D7E5ECB87FF19F
+GradientMatchesTheEngine|gradient Float64 spacing=[0.5] axes=[all]	Float64|4,5,6|702A380C78059819;Float64|4,5,6|43D08FDE9ACC9657;Float64|4,5,6|23D7E5ECB87FF19F
 ReductionsMatchTheEngineOnEveryAxesCombination|var ddof=1 Float64 specials=True axes=[0,1,2] keep=True	Float64|1,1,1|74999FD28AB18CCC
 CovMatchesTheEngine|cov Float16 rowvar=True bias=False ddof=20	Float64|3,3|1AAF419BA7392746
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[0] keep=False quantile=True	Float64|5,5,6|612858E7191E17B6
-GradientMatchesTheEngine|gradient Float64 spacing=[0,5] axes=[0]	Float64|4,5,6|702A380C78059819
+GradientMatchesTheEngine|gradient Float64 spacing=[0.5] axes=[0]	Float64|4,5,6|702A380C78059819
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[0] keep=True quantile=False	Float64|1,5,6|15A82F77A804F4BF
-GradientMatchesTheEngine|gradient Float64 spacing=[0,5] axes=[2]	Float64|4,5,6|23D7E5ECB87FF19F
+GradientMatchesTheEngine|gradient Float64 spacing=[0.5] axes=[2]	Float64|4,5,6|23D7E5ECB87FF19F
 ReductionsMatchTheEngineOnEveryAxesCombination|std ddof=1 Float64 specials=True axes=[0,1,2] keep=True	Float64|1,1,1|74999FD28AB18CCC
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[0] keep=True quantile=False	Float64|5,1,5,6|612858E7191E17B6
-GradientMatchesTheEngine|gradient Float64 spacing=[0,5] axes=[1,2]	Float64|4,5,6|43D08FDE9ACC9657;Float64|4,5,6|23D7E5ECB87FF19F
+GradientMatchesTheEngine|gradient Float64 spacing=[0.5] axes=[1,2]	Float64|4,5,6|43D08FDE9ACC9657;Float64|4,5,6|23D7E5ECB87FF19F
 ReductionsMatchTheEngineOnEveryAxesCombination|sum Float64 specials=True axes=[-1] keep=False	Float64|4,5|4DEF07A40D0D023B
 CovMatchesTheEngine|cov y Float16 rowvar=True bias=False ddof=20	Float64|5,5|89877B93D9D0751F
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[0] keep=True quantile=True	Float64|1,5,6|15A82F77A804F4BF
-GradientMatchesTheEngine|gradient Float64 spacing=[0,5] axes=[-1]	Float64|4,5,6|23D7E5ECB87FF19F
+GradientMatchesTheEngine|gradient Float64 spacing=[0.5] axes=[-1]	Float64|4,5,6|23D7E5ECB87FF19F
 ReductionsMatchTheEngineOnEveryAxesCombination|prod Float64 specials=True axes=[-1] keep=False	Float64|4,5|2F35ECE1F0B30887
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[0] keep=True quantile=True	Float64|5,1,5,6|612858E7191E17B6
 ReductionsMatchTheEngineOnEveryAxesCombination|max Float64 specials=True axes=[-1] keep=False	Float64|4,5|20296A992A32302C
 CovMatchesTheEngine|cov Float16 rowvar=True bias=False ddof=25	Float64|3,3|1AAF419BA7392746
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[1] keep=False quantile=False	Float64|4,6|11BFE9C90386C6D0
 ReductionsMatchTheEngineOnEveryAxesCombination|min Float64 specials=True axes=[-1] keep=False	Float64|4,5|86C9D808C2A10FFA
-GradientMatchesTheEngine|gradient Float64 spacing=[0,1,2,0,3] axes=[all]	Float64|4,5,6|0A0726B2091CEAE2;Float64|4,5,6|783FD1BD1B38D775;Float64|4,5,6|74F8B8E1348B1AFA
+GradientMatchesTheEngine|gradient Float64 spacing=[0.1,2,0.3] axes=[all]	Float64|4,5,6|0A0726B2091CEAE2;Float64|4,5,6|783FD1BD1B38D775;Float64|4,5,6|74F8B8E1348B1AFA
 CovMatchesTheEngine|cov y Float16 rowvar=True bias=False ddof=25	Float64|5,5|89877B93D9D0751F
 ReductionsMatchTheEngineOnEveryAxesCombination|mean Float64 specials=True axes=[-1] keep=False	Float64|4,5|865D099AD98536F2
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[1] keep=False quantile=False	Float64|5,4,6|A0325F0E510288B4
@@ -1226,9 +1226,9 @@ ReductionsMatchTheEngineOnEveryAxesCombination|prod Float64 specials=True axes=[
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[1] keep=True quantile=True	Float64|5,4,1,6|A0325F0E510288B4
 CovMatchesTheEngine|cov y Float16 rowvar=True bias=True ddof=1	Float64|5,5|178CF52419779E1F
 ReductionsMatchTheEngineOnEveryAxesCombination|max Float64 specials=True axes=[-1] keep=True	Float64|4,5,1|20296A992A32302C
-GradientMatchesTheEngine|gradient Float32 spacing=[0,5] axes=[all]	Float32|4,5,6|C25D834BC3C4500E;Float32|4,5,6|5E0D08DAB5E92AD7;Float32|4,5,6|43F31331B3CACCA1
+GradientMatchesTheEngine|gradient Float32 spacing=[0.5] axes=[all]	Float32|4,5,6|C25D834BC3C4500E;Float32|4,5,6|5E0D08DAB5E92AD7;Float32|4,5,6|43F31331B3CACCA1
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[2] keep=False quantile=False	Float64|4,5|9AAC2B407308DE70
-GradientMatchesTheEngine|gradient Float32 spacing=[0,5] axes=[0]	Float32|4,5,6|C25D834BC3C4500E
+GradientMatchesTheEngine|gradient Float32 spacing=[0.5] axes=[0]	Float32|4,5,6|C25D834BC3C4500E
 ReductionsMatchTheEngineOnEveryAxesCombination|min Float64 specials=True axes=[-1] keep=True	Float64|4,5,1|86C9D808C2A10FFA
 SortAndArgSortMatchTheEngine|argsort Float16 axis=	Int64|120|D7A26F0AA4936945
 CovMatchesTheEngine|cov Float16 rowvar=True bias=True ddof=2	Float64|3,3|1BBECBCC9D4307F4
@@ -1236,16 +1236,16 @@ LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[2] keep=Fal
 CovMatchesTheEngine|cov y Float16 rowvar=True bias=True ddof=2	Float64|5,5|A4F0A9A6588FDF11
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[2] keep=False quantile=True	Float64|4,5|9AAC2B407308DE70
 SortAndArgSortMatchTheEngine|sort Float16 axis=0	Float16|4,5,6|0A0FB24618845AD4
-GradientMatchesTheEngine|gradient Float32 spacing=[0,5] axes=[2]	Float32|4,5,6|43F31331B3CACCA1
+GradientMatchesTheEngine|gradient Float32 spacing=[0.5] axes=[2]	Float32|4,5,6|43F31331B3CACCA1
 ReductionsMatchTheEngineOnEveryAxesCombination|mean Float64 specials=True axes=[-1] keep=True	Float64|4,5,1|865D099AD98536F2
 CovMatchesTheEngine|cov Float16 rowvar=True bias=True ddof=19	Float64|3,3|67715669EAC477A6
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[2] keep=False quantile=True	Float64|5,4,5|0A60E881E31166C0
 SortAndArgSortMatchTheEngine|argsort Float16 axis=0	Int64|4,5,6|94D46C88878244DC
 ReductionsMatchTheEngineOnEveryAxesCombination|var ddof=0 Float64 specials=True axes=[-1] keep=True	Float64|4,5,1|7091F30CC3C88FB0
 SortAndArgSortMatchTheEngine|sort Float16 axis=1	Float16|4,5,6|822EA0CA1276A400
-GradientMatchesTheEngine|gradient Float32 spacing=[0,5] axes=[1,2]	Float32|4,5,6|5E0D08DAB5E92AD7;Float32|4,5,6|43F31331B3CACCA1
+GradientMatchesTheEngine|gradient Float32 spacing=[0.5] axes=[1,2]	Float32|4,5,6|5E0D08DAB5E92AD7;Float32|4,5,6|43F31331B3CACCA1
 CovMatchesTheEngine|cov y Float16 rowvar=True bias=True ddof=19	Float64|5,5|1348E92A9CBFF78C
-GradientMatchesTheEngine|gradient Float32 spacing=[0,5] axes=[-1]	Float32|4,5,6|43F31331B3CACCA1
+GradientMatchesTheEngine|gradient Float32 spacing=[0.5] axes=[-1]	Float32|4,5,6|43F31331B3CACCA1
 ReductionsMatchTheEngineOnEveryAxesCombination|std ddof=0 Float64 specials=True axes=[-1] keep=True	Float64|4,5,1|E0A8C15EB21DC41F
 SortAndArgSortMatchTheEngine|argsort Float16 axis=1	Int64|4,5,6|C03091CD07AFD068
 CovMatchesTheEngine|cov Float16 rowvar=True bias=True ddof=20	Float64|3,3|1AAF419BA7392746
@@ -1253,7 +1253,7 @@ SortAndArgSortMatchTheEngine|sort Float16 axis=2	Float16|4,5,6|FDCE7CE899995D0B
 ReductionsMatchTheEngineOnEveryAxesCombination|var ddof=1 Float64 specials=True axes=[-1] keep=True	Float64|4,5,1|8719C395F0EEB68E
 SortAndArgSortMatchTheEngine|argsort Float16 axis=2	Int64|4,5,6|353AA357030B74A8
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[2] keep=True quantile=False	Float64|4,5,1|9AAC2B407308DE70
-GradientMatchesTheEngine|gradient Float32 spacing=[0,1,2,0,3] axes=[all]	Float32|4,5,6|61DF0A82CB146B37;Float32|4,5,6|B6F4104B1AA56688;Float32|4,5,6|F98C3C6BDB9DF7B5
+GradientMatchesTheEngine|gradient Float32 spacing=[0.1,2,0.3] axes=[all]	Float32|4,5,6|61DF0A82CB146B37;Float32|4,5,6|B6F4104B1AA56688;Float32|4,5,6|F98C3C6BDB9DF7B5
 CovMatchesTheEngine|cov y Float16 rowvar=True bias=True ddof=20	Float64|5,5|89877B93D9D0751F
 ReductionsMatchTheEngineOnEveryAxesCombination|std ddof=1 Float64 specials=True axes=[-1] keep=True	Float64|4,5,1|161A69A774B7B698
 SortAndArgSortMatchTheEngine|sort Float16 axis=-1	Float16|4,5,6|FDCE7CE899995D0B
@@ -1279,21 +1279,21 @@ LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[2] keep=Tru
 SortAndArgSortMatchTheEngine|argsort moved Float16	Int64|5,6,4|140B3369EF3A2B9C
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[0,1] keep=False quantile=False	Float64|6|4299D4AF89A3D782
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[0,1] keep=False quantile=False	Float64|5,6|779FD1EB17C8CF81
-GradientMatchesTheEngine|gradient UInt8 spacing=[0,5] axes=[all]	Float64|4,5,6|BEE62DA44F297E9B;Float64|4,5,6|80FE4D6A6B2D0D7A;Float64|4,5,6|63797CA3F6DB8612
+GradientMatchesTheEngine|gradient UInt8 spacing=[0.5] axes=[all]	Float64|4,5,6|BEE62DA44F297E9B;Float64|4,5,6|80FE4D6A6B2D0D7A;Float64|4,5,6|63797CA3F6DB8612
 CovMatchesTheEngine|cov y Float16 rowvar=False bias=False ddof=0	Float64|5,5|7110DFAFE42409F0
-GradientMatchesTheEngine|gradient UInt8 spacing=[0,5] axes=[0]	Float64|4,5,6|BEE62DA44F297E9B
+GradientMatchesTheEngine|gradient UInt8 spacing=[0.5] axes=[0]	Float64|4,5,6|BEE62DA44F297E9B
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[0,1] keep=False quantile=True	Float64|6|4299D4AF89A3D782
 CovMatchesTheEngine|cov Float16 rowvar=False bias=False ddof=1	Float64|3,3|BF0A7FADA713B956
-GradientMatchesTheEngine|gradient UInt8 spacing=[0,5] axes=[2]	Float64|4,5,6|63797CA3F6DB8612
+GradientMatchesTheEngine|gradient UInt8 spacing=[0.5] axes=[2]	Float64|4,5,6|63797CA3F6DB8612
 CovMatchesTheEngine|cov y Float16 rowvar=False bias=False ddof=1	Float64|5,5|178CF52419779E1F
 CovMatchesTheEngine|cov Float16 rowvar=False bias=False ddof=2	Float64|3,3|1BBECBCC9D4307F4
-GradientMatchesTheEngine|gradient UInt8 spacing=[0,5] axes=[1,2]	Float64|4,5,6|80FE4D6A6B2D0D7A;Float64|4,5,6|63797CA3F6DB8612
+GradientMatchesTheEngine|gradient UInt8 spacing=[0.5] axes=[1,2]	Float64|4,5,6|80FE4D6A6B2D0D7A;Float64|4,5,6|63797CA3F6DB8612
 ReductionsMatchTheEngineOnEveryAxesCombination|sum UInt32 specials=False axes=[all] keep=False	UInt64||628752C56FBAF30D
-GradientMatchesTheEngine|gradient UInt8 spacing=[0,5] axes=[-1]	Float64|4,5,6|63797CA3F6DB8612
+GradientMatchesTheEngine|gradient UInt8 spacing=[0.5] axes=[-1]	Float64|4,5,6|63797CA3F6DB8612
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[0,1] keep=False quantile=True	Float64|5,6|779FD1EB17C8CF81
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[0,1] keep=True quantile=False	Float64|1,1,6|4299D4AF89A3D782
 CovMatchesTheEngine|cov y Float16 rowvar=False bias=False ddof=2	Float64|5,5|A4F0A9A6588FDF11
-GradientMatchesTheEngine|gradient UInt8 spacing=[0,1,2,0,3] axes=[all]	Float64|4,5,6|4D188C365D8F75E1;Float64|4,5,6|501C135B592199BA;Float64|4,5,6|254FF1116793EADB
+GradientMatchesTheEngine|gradient UInt8 spacing=[0.1,2,0.3] axes=[all]	Float64|4,5,6|4D188C365D8F75E1;Float64|4,5,6|501C135B592199BA;Float64|4,5,6|254FF1116793EADB
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[0,1] keep=True quantile=False	Float64|5,1,1,6|779FD1EB17C8CF81
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[0,1] keep=True quantile=True	Float64|1,1,6|4299D4AF89A3D782
 GradientMatchesTheEngine|gradient Bool spacing=[] axes=[all]	Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060
@@ -1310,23 +1310,23 @@ GradientMatchesTheEngine|gradient Bool spacing=[] axes=[1,2]	Float64|4,5,6|3DC46
 GradientMatchesTheEngine|gradient Bool spacing=[] axes=[-1]	Float64|4,5,6|3DC463A76FC17060
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[1,2] keep=False quantile=True	Float64|4|3F5EE610A5A83BE9
 CovMatchesTheEngine|cov Float16 rowvar=False bias=False ddof=20	Float64|3,3|1AAF419BA7392746
-GradientMatchesTheEngine|gradient Bool spacing=[0,5] axes=[all]	Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060
+GradientMatchesTheEngine|gradient Bool spacing=[0.5] axes=[all]	Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060
 SortAndArgSortMatchTheEngine|argsort Int64 axis=	Int64|120|B51BDEEFD38C7C95
 CovMatchesTheEngine|cov y Float16 rowvar=False bias=False ddof=20	Float64|5,5|89877B93D9D0751F
-GradientMatchesTheEngine|gradient Bool spacing=[0,5] axes=[0]	Float64|4,5,6|3DC463A76FC17060
+GradientMatchesTheEngine|gradient Bool spacing=[0.5] axes=[0]	Float64|4,5,6|3DC463A76FC17060
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[1,2] keep=False quantile=True	Float64|5,4|9063BAA298A40C26
-GradientMatchesTheEngine|gradient Bool spacing=[0,5] axes=[2]	Float64|4,5,6|3DC463A76FC17060
+GradientMatchesTheEngine|gradient Bool spacing=[0.5] axes=[2]	Float64|4,5,6|3DC463A76FC17060
 SortAndArgSortMatchTheEngine|sort Int64 axis=0	Int64|4,5,6|B297F90F8EC52CBD
 SortAndArgSortMatchTheEngine|argsort Int64 axis=0	Int64|4,5,6|C8F2B23B9BBD2D8F
-GradientMatchesTheEngine|gradient Bool spacing=[0,5] axes=[1,2]	Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060
+GradientMatchesTheEngine|gradient Bool spacing=[0.5] axes=[1,2]	Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060
 SortAndArgSortMatchTheEngine|sort Int64 axis=1	Int64|4,5,6|9E849640F66D40E6
-GradientMatchesTheEngine|gradient Bool spacing=[0,5] axes=[-1]	Float64|4,5,6|3DC463A76FC17060
+GradientMatchesTheEngine|gradient Bool spacing=[0.5] axes=[-1]	Float64|4,5,6|3DC463A76FC17060
 CovMatchesTheEngine|cov Float16 rowvar=False bias=False ddof=25	Float64|3,3|1AAF419BA7392746
 ReductionsMatchTheEngineOnEveryAxesCombination|max UInt32 specials=False axes=[all] keep=False	UInt32||48F202B0C39A2E82
 LinearPercentileMatchesTheEngine|scalar q Int32 specials=False axes=[1,2] keep=True quantile=False	Float64|4,1,1|3F5EE610A5A83BE9
 SortAndArgSortMatchTheEngine|argsort Int64 axis=1	Int64|4,5,6|C1EE91CDD019C39B
 CovMatchesTheEngine|cov y Float16 rowvar=False bias=False ddof=25	Float64|5,5|89877B93D9D0751F
-GradientMatchesTheEngine|gradient Bool spacing=[0,1,2,0,3] axes=[all]	Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060
+GradientMatchesTheEngine|gradient Bool spacing=[0.1,2,0.3] axes=[all]	Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060;Float64|4,5,6|3DC463A76FC17060
 LinearPercentileMatchesTheEngine|vector q Int32 specials=False axes=[1,2] keep=True quantile=False	Float64|5,4,1,1|9063BAA298A40C26
 SortAndArgSortMatchTheEngine|sort Int64 axis=2	Int64|4,5,6|97C5F361C87FEF3D
 CovMatchesTheEngine|cov Float16 rowvar=False bias=True ddof=	Float64|3,3|AE18D1D19486F798

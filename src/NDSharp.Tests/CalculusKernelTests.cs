@@ -28,7 +28,7 @@ public class CalculusKernelTests
         foreach (var axes in new int[]?[] { null, [0], [2], [1, 2], [-1] })
         {
             if (spacing is { Length: 3 } && axes is not { Length: 3 } && axes is not null) continue;
-            string at = $"{dtype} spacing=[{(spacing is null ? "" : string.Join(",", spacing))}] axes=[{(axes is null ? "all" : string.Join(",", axes))}]";
+            string at = $"{dtype} spacing=[{(spacing is null ? "" : string.Join(",", spacing.Select(h => h.ToString(System.Globalization.CultureInfo.InvariantCulture))))}] axes=[{(axes is null ? "all" : string.Join(",", axes))}]";
             if (spacing is { Length: 3 } && axes is null) { Assert.True(RunGradient(at, () => np.Gradient(f, spacing, null)), at); continue; }
             if (spacing is { Length: 3 }) continue;
             Assert.True(RunGradient(at, () => np.Gradient(f, spacing, axes)), at);
