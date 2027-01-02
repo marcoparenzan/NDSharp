@@ -15,14 +15,14 @@ public static class NDArrayBridge
     /// <summary>1-D array → double[] (copy, with a cast from any numeric dtype).</summary>
     public static double[] ToVector(this NDArray array)
     {
-        if (array.Ndim != 1) throw new ArgumentException($"Atteso un array 1-D, ricevuto {array.Ndim}-D.");
+        if (array.Ndim != 1) throw new ArgumentException($"Expected a 1-D array, got {array.Ndim}-D.");
         return array.ToArray<double>();
     }
 
     /// <summary>2-D array (rows = time, columns = series for the VARs) → double[,].</summary>
     public static double[,] ToMatrix(this NDArray array)
     {
-        if (array.Ndim != 2) throw new ArgumentException($"Atteso un array 2-D, ricevuto {array.Ndim}-D.");
+        if (array.Ndim != 2) throw new ArgumentException($"Expected a 2-D array, got {array.Ndim}-D.");
         var flat = array.ToArray<double>();
         int rows = array.Shape[0], cols = array.Shape[1];
         var result = new double[rows, cols];
@@ -34,7 +34,7 @@ public static class NDArrayBridge
     /// <summary>Array 1-D complex128 → Complex&lt;double&gt;[] (copia).</summary>
     public static Complex<double>[] ToComplexVector(this NDArray array)
     {
-        if (array.Ndim != 1) throw new ArgumentException($"Atteso un array 1-D, ricevuto {array.Ndim}-D.");
+        if (array.Ndim != 1) throw new ArgumentException($"Expected a 1-D array, got {array.Ndim}-D.");
         var source = array.ToArray<Complex>();
         var result = new Complex<double>[source.Length];
         for (var i = 0; i < source.Length; i++) result[i] = new Complex<double>(source[i].Real, source[i].Imaginary);
@@ -46,7 +46,7 @@ public static class NDArrayBridge
     public static Complex<T>[] ToComplexVector<T>(this NDArray array) where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         ArgumentNullException.ThrowIfNull(array);
-        if (array.Ndim != 1) throw new ArgumentException("Atteso un array 1-D.", nameof(array));
+        if (array.Ndim != 1) throw new ArgumentException("Expected a 1-D array.", nameof(array));
         if (!array.DType.IsComplex()) throw new NotSupportedException($"Complex conversion needs a complex dtype, not {array.DType}.");
         var source = array.ToArray<Complex>();
         var result = new Complex<T>[source.Length];
@@ -67,7 +67,7 @@ public static class NDArrayBridge
     public static T[] ToVector<T>(this NDArray array) where T : INumber<T>
     {
         ArgumentNullException.ThrowIfNull(array);
-        if (array.Ndim != 1) throw new ArgumentException("Atteso un array 1-D.", nameof(array));
+        if (array.Ndim != 1) throw new ArgumentException("Expected a 1-D array.", nameof(array));
         return ReadNative<T>(array);
     }
 
@@ -75,7 +75,7 @@ public static class NDArrayBridge
     public static T[,] ToMatrix<T>(this NDArray array) where T : INumber<T>
     {
         ArgumentNullException.ThrowIfNull(array);
-        if (array.Ndim != 2) throw new ArgumentException("Atteso un array 2-D.", nameof(array));
+        if (array.Ndim != 2) throw new ArgumentException("Expected a 2-D array.", nameof(array));
         var values = ReadNative<T>(array);
         var result = new T[array.Shape[0], array.Shape[1]];
         for (var i = 0; i < result.GetLength(0); i++)
@@ -140,7 +140,7 @@ public static class NDArrayBridge
     public static T[] ToVector<T>(this NDArray<T> array) where T : INumber<T>
     {
         ArgumentNullException.ThrowIfNull(array);
-        if (array.Rank != 1) throw new ArgumentException("Atteso un array 1-D.", nameof(array));
+        if (array.Rank != 1) throw new ArgumentException("Expected a 1-D array.", nameof(array));
         return array.ToArray();
     }
 
