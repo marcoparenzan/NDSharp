@@ -14,7 +14,7 @@ public sealed class NDSharpKernel : IKernel, IVariableInjectable
 {
     public string Id => "ndsharp";
 
-    private readonly CSharpKernel _inner = new(null, LoadLibraries(), ["NDSharp", "NDSharp.Mathema", "System.Numerics", "System.Math", "NDSharp.Science", "NDSharp.Science.Lab", "MathemaSharp.Circuits"]);
+    private readonly CSharpKernel _inner = new(null, LoadLibraries(), ["NDSharp", "NDSharp.Mathema", "System.Numerics", "System.Math", "NDSharp.Science", "NDSharp.Science.Lab", "MathemaSharp.Circuits", "MathemaSharp.Geometry", "MathemaSharp.Electromagnetics"]);
 
     /// <summary>Every NDSharp.* and MathemaSharp.* assembly in the plugin's folder (the ones the cells can use), loaded into the process once.</summary>
     private static List<Assembly> LoadLibraries()
