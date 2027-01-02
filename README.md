@@ -8,7 +8,7 @@
 # NDSharp
 
 > **Part of [ScienceSharp](../ScienceSharp)** — the Science suite. Targets **.NET 11**. Status: preview, not published. License: MIT.
-> **Form:** NuGet libraries (`NDSharp`, `NDSharp.Frame`, `NDSharp.Plot`, `NDSharp.Image`, `NDSharp.Wavelets`). Global tool `ndsharp` (describe, head, info, convert CSV and JSON).
+> **Form:** NuGet libraries (`NDSharp`, `NDSharp.Frame`, `NDSharp.Image`, `NDSharp.Wavelets`). Global tool `ndsharp` (describe, head, info, convert CSV, NPY and JSON).
 
 | [README](README.md) | [USAGE](USAGE.md) (install first) | [ARCHITECTURE](ARCHITECTURE.md) | [ROADMAP](ROADMAP.md) | [OPENPOINTS](OPENPOINTS.md) |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ This repository contains libraries and one command-line tool, `ndsharp`. All pro
 | --- | --- | --- |
 | `NDSharp` | Typed arrays, strided views, broadcasting, elementwise operations, reductions, linear algebra, FFT, PCG64 random generation | `NDArray`, `np` |
 | `NDSharp.Frame` | pandas-shaped columns, Series, DataFrame, indexes, time series, grouping, windows, data I/O | `Column`, `Series`, `DataFrame` |
-| `NDSharp.Plot` | matplotlib-shaped plotting model and PNG rendering with SkiaSharp | `Figure`, `Axes`, artists |
+| `PlotSharp.Figures` (in PlotSharp) | matplotlib-shaped plotting model and PNG rendering with SkiaSharp, formerly `NDSharp.Plot` | `Figure`, `Axes`, artists |
 | `NDSharp.Image` | OpenCV-backed image operations on NDSharp arrays | `Cv`, `Mats` |
 | `NDSharp.Wavelets` | Double-precision discrete wavelet transforms using PyWavelets filter banks | `Wavelet`, `Dwt` |
 | `NDSharp.Science` | Short functions for science notebooks: plots, ODEs, roots, quadrature, linear algebra, FFT, circuits, schematics, sound | `Lab` |
@@ -80,11 +80,11 @@ Python is only needed to regenerate optional oracle data; the generated files ar
 
 ## License
 
-The project uses the [MIT license](LICENSE). Plotting bundles DejaVu Sans fonts; their separate license is in [src/NDSharp.Plot/Fonts/LICENSE_DEJAVU](src/NDSharp.Plot/Fonts/LICENSE_DEJAVU).
+The project uses the [MIT license](LICENSE). Plotting bundles DejaVu Sans fonts; their separate license is in [../PlotSharp/src/PlotSharp.Figures/PlotSharp.Figures/Fonts/LICENSE_DEJAVU](../PlotSharp/src/PlotSharp.Figures/PlotSharp.Figures/Fonts/LICENSE_DEJAVU).
 
 ## AI assistance
 
-This code was developed with the assistance of generative AI tools. The matplotlib-derived parts are credited in [src/NDSharp.Plot/THIRD-PARTY-NOTICES.md](src/NDSharp.Plot/THIRD-PARTY-NOTICES.md).
+This code was developed with the assistance of generative AI tools. The matplotlib-derived parts are credited in [../PlotSharp/src/PlotSharp.Figures/PlotSharp.Figures/THIRD-PARTY-NOTICES.md](../PlotSharp/src/PlotSharp.Figures/PlotSharp.Figures/THIRD-PARTY-NOTICES.md).
 
 ## A note on licensing
 

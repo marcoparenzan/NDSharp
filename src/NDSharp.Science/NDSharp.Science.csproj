@@ -6,15 +6,15 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <PackageId>NDSharp.Science</PackageId>
-    <Version>0.1.0-net11-preview.7</Version>
+    <Version>0.1.0-net11-preview.8</Version>
     <Authors>Marco Parenzan</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Description>Short functions for science notebooks in C#: plots over NDSharp.Plot, ODEs, roots, quadrature, linear algebra, FFT, circuits and schematics, sound.</Description>
+    <Description>Short functions for science notebooks in C#: plots over PlotSharp.Figures, ODEs, roots, quadrature, linear algebra, FFT, circuits and schematics, sound.</Description>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="NDSharp.Science.Tests" />
     <ProjectReference Include="..\NDSharp\NDSharp.csproj" />
-    <ProjectReference Include="..\NDSharp.Plot\NDSharp.Plot.csproj" />
+    <ProjectReference Include="../../../PlotSharp/src/PlotSharp.Figures/PlotSharp.Figures/PlotSharp.Figures.csproj" />
     <ProjectReference Include="../../../MathemaSharp/src/libs/MathemaSharp.Circuits/MathemaSharp.Circuits.csproj" />
     <ProjectReference Include="../../../JupyterSharp/src/JupyterSharp.Kernels.CSharp/JupyterSharp.Kernels.CSharp.csproj" />
   </ItemGroup>

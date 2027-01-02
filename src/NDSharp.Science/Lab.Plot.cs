@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
 using JupyterSharp.Kernels.CSharp;
-using NDSharp.Plot;
+using PlotSharp.Figures;
 using SkiaSharp;
 
 namespace NDSharp.Science;

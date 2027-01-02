@@ -7,7 +7,7 @@ while (root != null && !File.Exists(Path.Combine(root.FullName, "src", "NDSharp.
 if (root == null) throw new DirectoryNotFoundException("Run from a built repository checkout.");
 var folder = Path.Combine(root.FullName, "src", "notebooks");
 Directory.CreateDirectory(folder);
-const string imports = "using System;\nusing System.Linq;\nusing System.IO;\nusing NDSharp;\nusing NDSharp.Frame;\nusing NDSharp.Plot;\nusing NDSharp.Image;\nusing NDSharp.Wavelets;\nusing SkiaSharp;\nusing FIndex = NDSharp.Frame.Index;\n";
+const string imports = "using System;\nusing System.Linq;\nusing System.IO;\nusing NDSharp;\nusing NDSharp.Frame;\nusing PlotSharp.Figures;\nusing NDSharp.Image;\nusing NDSharp.Wavelets;\nusing SkiaSharp;\nusing FIndex = NDSharp.Frame.Index;\n";
 var samples = new (string Slug, string Title, string Lesson, string Code)[]
 {
     ("01-arrays", "Creating typed arrays", "Create a row-major 2 × 3 matrix. Inspect shape, dtype and size; explicit casts change storage precision.", "var a = np.Reshape(np.Arange(0L, 6L), 2, 3);\nConsole.WriteLine(a);\nConsole.WriteLine($\"shape={string.Join(\",\", a.Shape)}; dtype={a.DType}; size={a.Size}\");\nConsole.WriteLine(a.AsType(DType.Float32));\nif (a.Size != 6) throw new Exception(\"Unexpected size\");"),
@@ -34,7 +34,7 @@ foreach (var (sample, i) in samples.Select((s, i) => (s, i)))
     object Code(string text) => new { cell_type = "code", execution_count = (int?)null, metadata = new { dotnet_interactive = new { language = "csharp" }, polyglot_notebook = new { kernelName = "csharp" } }, outputs = Array.Empty<object>(), source = new[] { text } };
     var notebook = new
     {
-        cells = new[] { Markdown($"# {sample.Title}\n\n{sample.Lesson}\n\nRun cells top to bottom with the .NET Interactive C# kernel. See ../../USAGE.md for package-feed setup."), Code($"#r \"nuget: NDSharp, {PackageVersions.NDSharp}\"\n#r \"nuget: NDSharp.Frame, {PackageVersions.Frame}\"\n#r \"nuget: NDSharp.Plot, {PackageVersions.Plot}\"\n#r \"nuget: NDSharp.Image, {PackageVersions.Image}\"\n#r \"nuget: NDSharp.Wavelets, {PackageVersions.Wavelets}\"\n" + imports), Code(sample.Code), Markdown("## Try it\n\nChange the input size or values and rerun the example. Predict the new shape or result first. Restart the kernel and Run All to verify that the notebook is self-contained.") },
+        cells = new[] { Markdown($"# {sample.Title}\n\n{sample.Lesson}\n\nRun cells top to bottom with the .NET Interactive C# kernel. See ../../USAGE.md for package-feed setup."), Code($"#r \"nuget: NDSharp, {PackageVersions.NDSharp}\"\n#r \"nuget: NDSharp.Frame, {PackageVersions.Frame}\"\n#r \"nuget: PlotSharp.Figures, {PackageVersions.Plot}\"\n#r \"nuget: NDSharp.Image, {PackageVersions.Image}\"\n#r \"nuget: NDSharp.Wavelets, {PackageVersions.Wavelets}\"\n" + imports), Code(sample.Code), Markdown("## Try it\n\nChange the input size or values and rerun the example. Predict the new shape or result first. Restart the kernel and Run All to verify that the notebook is self-contained.") },
         metadata = new { kernelspec = new { display_name = ".NET (C#)", language = "C#", name = ".net-csharp" }, language_info = new { name = "C#" }, polyglot_notebook = new { kernelInfo = new { defaultKernelName = "csharp", items = new[] { new { name = "csharp", languageName = "C#", aliases = new[] { "c#", "C#" } } } } } },
         nbformat = 4, nbformat_minor = 4
     };

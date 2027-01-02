@@ -7,7 +7,7 @@ namespace NDSharp.JupyterSharp.Kernel;
 
 /// <summary>
 /// C# cells with NDSharp ready to use. It is the host's C# kernel (Roslyn scripting, state shared across cells) started with the NDSharp,
-/// NDSharp.Mathema, NDSharp.Frame, NDSharp.Plot, NDSharp.Image, NDSharp.Wavelets and MathemaSharp assemblies referenced, and
+/// NDSharp.Mathema, NDSharp.Frame, PlotSharp.Figures, NDSharp.Image, NDSharp.Wavelets and MathemaSharp assemblies referenced, and
 /// <c>using NDSharp; using NDSharp.Mathema; using System.Numerics;</c> already in effect. The other namespaces are referenced but not
 /// imported (their names can collide): a cell adds the <c>using</c> it wants.
 /// </summary>

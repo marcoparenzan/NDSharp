@@ -4,7 +4,7 @@ using System.Linq;
 using System.IO;
 using NDSharp;
 using NDSharp.Frame;
-using NDSharp.Plot;
+using PlotSharp.Figures;
 using NDSharp.Image;
 using NDSharp.Wavelets;
 using SkiaSharp;

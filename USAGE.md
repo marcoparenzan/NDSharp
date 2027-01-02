@@ -1,5 +1,7 @@
 # Usage
 
+> Since 2027-01-02 the plotting library is `PlotSharp.Figures`, in the PlotSharp repository (formerly `NDSharp.Plot`, same API, namespace `PlotSharp.Figures`). Dated sections below that name `NDSharp.Plot` are history.
+
 ## Install the packages
 
 From the local feed (`D:\Dev\NuGetLocalFeed`, packed 2026-12-13 from branch `agent/arrays-20261212`):
@@ -132,7 +134,7 @@ NDSharp is a set of **libraries** plus the global tool **`ndsharp`**. Requires t
 # from the local feed (nothing is on nuget.org yet)
 dotnet add package NDSharp        --source D:\Dev\NuGetLocalFeed --prerelease
 dotnet add package NDSharp.Frame  --source D:\Dev\NuGetLocalFeed --prerelease   # DataFrame
-dotnet add package NDSharp.Plot   --source D:\Dev\NuGetLocalFeed --prerelease   # plotting (SkiaSharp natives)
+dotnet add package PlotSharp.Figures --source D:\Dev\NuGetLocalFeed --prerelease   # plotting (SkiaSharp natives)
 # also: NDSharp.Image (OpenCV), NDSharp.Wavelets
 ```
 
@@ -196,7 +198,7 @@ In your own .NET 11 project, reference only the libraries you need (adjust paths
 
 ```powershell
 dotnet add reference ../NDSharp/src/NDSharp/NDSharp.csproj
-dotnet add reference ../NDSharp/src/NDSharp.Plot/NDSharp.Plot.csproj
+dotnet add reference ../PlotSharp/src/PlotSharp.Figures/PlotSharp.Figures/PlotSharp.Figures.csproj
 ```
 
 Companion projects reference the core automatically.
@@ -209,7 +211,7 @@ If the packages are available in your configured feeds:
 dotnet add package NDSharp
 # Optional companions:
 dotnet add package NDSharp.Frame
-dotnet add package NDSharp.Plot
+dotnet add package PlotSharp.Figures
 dotnet add package NDSharp.Image
 dotnet add package NDSharp.Wavelets
 ```
@@ -278,7 +280,7 @@ The constructor's second argument above supplies column labels. Frame arithmetic
 ## Render a PNG
 
 ```csharp
-using NDSharp.Plot;
+using PlotSharp.Figures;
 using SkiaSharp;
 
 var figure = new Figure();
@@ -515,9 +517,9 @@ Additional operations have explicit helper entry points rather than pandas-style
 
 Missingness is dtype-specific; use `Column.IsNa(position)` rather than checking only for null. Labeled arithmetic can change row count and dtype even when input sizes match.
 
-### NDSharp.Plot: rendering model
+### PlotSharp.Figures: rendering model
 
-Namespace/package: `NDSharp.Plot`. Sources: [Figure](src/NDSharp.Plot/Figure.cs), [Axes](src/NDSharp.Plot/Axes.cs), [Artists](src/NDSharp.Plot/Artists.cs).
+Namespace/package: `PlotSharp.Figures`. Sources: [Figure](../PlotSharp/src/PlotSharp.Figures/PlotSharp.Figures/Figure.cs), [Axes](../PlotSharp/src/PlotSharp.Figures/PlotSharp.Figures/Axes.cs), [Artists](../PlotSharp/src/PlotSharp.Figures/PlotSharp.Figures/Artists.cs).
 
 1. Create `new Figure()`; configure dimensions through `WidthIn`, `HeightIn` and related properties.
 2. Add axes with `figure.AddAxes(GridCell.Single(rows, cols, index))`.

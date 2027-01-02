@@ -1,5 +1,7 @@
 # Architecture
 
+> Since 2027-01-02 the plotting library is `PlotSharp.Figures`, in the PlotSharp repository (formerly `NDSharp.Plot`, same API, namespace `PlotSharp.Figures`). Passages below that name `NDSharp.Plot` are history.
+
 ## Band selection and midpoint normalization shared
 
 DrawFilled creates ContourBands(Levels) once, then delegates Find(z) and NormalizedMidpoint. Original inclusive-loop behavior preserved: boundary equality can advance to next/last duplicate band; final level belongs to final matching band. NaN/Infinity sample values match no finite band. Snapshot levels finite/nondecreasing, singleton gives no bands.
@@ -34,12 +36,10 @@ src/
   NDSharp.slnx             solution
   NDSharp/                numerical array core
   NDSharp.Frame/          tabular and time-series model
-  NDSharp.Plot/           plotting model and renderer
   NDSharp.Image/          OpenCvSharp integration
   NDSharp.Wavelets/       wavelet filter banks and transforms
   NDSharp.Tests/          core xUnit tests and fixtures
   NDSharp.Frame.Tests/    tabular and temporal xUnit tests
-  NDSharp.Plot.Tests/     rendering xUnit tests
   NDSharp.Image.Tests/    native conversion xUnit tests
 tools/oracle/             optional Python code/data generators
 artifacts/                local NuGet package output
@@ -73,7 +73,7 @@ Views are an ownership consideration: consumers should not assume a new array-sh
 
 ## Companion libraries
 
-`NDSharp.Science` sits above `NDSharp.Plot`, `MathemaSharp.Circuits` and the display support of the JupyterSharp C# kernel. It holds
+`NDSharp.Science` sits above `PlotSharp.Figures`, `MathemaSharp.Circuits` and the display support of the JupyterSharp C# kernel. It holds
 one static class, `Lab`, split by area (`Lab.Vectors`, `Lab.Numerics`, `Lab.Linear`, `Lab.Spectral`, `Lab.Quantum`, `Lab.Plot`, `Lab.Geometry`, `Lab.Media`), with its own state: the current
 figure and the random generator. It is made for notebook cells, not for concurrent use.
 
@@ -121,7 +121,7 @@ Generated outputs are committed, so a normal .NET build does not invoke Python. 
 | `gen_ndsharp_tests.py` | `src/NDSharp.Tests/OracleCases.g.cs` |
 | `gen_eig_tests.py` | `src/NDSharp.Tests/EigCases.g.cs` |
 | `gen_sortdiag_tests.py` | `src/NDSharp.Tests/SortDiagCases.g.cs` |
-| `gen_colormaps.py` | `src/NDSharp.Plot/Colormaps.g.cs` |
+| `gen_colormaps.py` | `PlotSharp/src/PlotSharp.Figures/PlotSharp.Figures/Colormaps.g.cs` |
 | `gen_wavelets.py` | `src/NDSharp.Wavelets/WaveletFilters.g.cs` |
 
 For example, from the repository root:

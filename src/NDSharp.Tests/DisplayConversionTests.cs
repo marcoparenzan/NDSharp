@@ -1,10 +1,10 @@
-namespace NDSharp.Plot.Tests;
+namespace NDSharp.Tests;
 
 /// <summary>
 /// Pins the display-conversion policy (R06): plotting works on <c>double</c>; the conversion from NDArray storage is exact
 /// for float32 and for integers up to 2^53, and rounds beyond that. Stored data are never modified.
 /// </summary>
-public class PrecisionPolicyTests
+public class DisplayConversionTests
 {
     const long TwoPow53 = 1L << 53;
 
@@ -34,12 +34,5 @@ public class PrecisionPolicyTests
         var stored = new NDArray(DType.Float32, new float[] { 0.1f }, new[] { 1 });
         Assert.Equal((double)0.1f, stored.ToArray<double>()[0]);
         Assert.NotEqual(0.1, stored.ToArray<double>()[0]);     // widening does not recover the decimal 0.1
-    }
-
-    [Fact]
-    public void SvgLabelsUseAFixedShortFormatNotFullPrecision()
-    {
-        Assert.Equal("1.2e6", PlotSharp.Charts.Num(1234567.891));
-        Assert.Equal("0", PlotSharp.Charts.Num(0));
     }
 }
