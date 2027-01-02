@@ -132,7 +132,11 @@ public sealed class Figure
         double wPad = (TightWPad ?? TightPad) * fs / 72 * Dpi, hPad = (TightHPad ?? TightPad) * fs / 72 * Dpi;
         var hosts = Axes.Where(a => a.Cell is not null && a.ColorbarHost is null).ToList();
         if (hosts.Count == 0) return;
-        int rows = hosts[0].Cell!.Rows, cols = hosts[0].Cell!.Cols;
+        // A figure may mix grids, such as (2,1,1) with (2,2,3): margins are collected on the grid that contains them all.
+        static int Lcm(int a, int b) { int x = a, y = b; while (y != 0) (x, y) = (y, x % y); return a / x * b; }
+        int rows = hosts.Aggregate(1, (n, a) => Lcm(n, a.Cell!.Rows)), cols = hosts.Aggregate(1, (n, a) => Lcm(n, a.Cell!.Cols));
+        // the spacing is a fraction of a cell: taken from the finest grid, it is wide enough for all of them
+        int fineRows = hosts.Max(a => a.Cell!.Rows), fineCols = hosts.Max(a => a.Cell!.Cols);
         var hs = new double[rows, cols + 1];
         var vs = new double[rows + 1, cols];
         foreach (var grp in hosts.GroupBy(a => a.Cell!))
@@ -142,8 +146,10 @@ public sealed class Figure
             var tight = members.Select(a => a.TightBox()).Aggregate(SKRect.Union);
             var slot = CellSlot(c);
             double l = slot.Left - tight.Left, r = tight.Right - slot.Right, t = slot.Top - tight.Top, b = tight.Bottom - slot.Bottom;
-            for (int row = c.RowStart; row < c.RowStop; row++) { hs[row, c.ColStart] += l; hs[row, c.ColStop] += r; }
-            for (int col = c.ColStart; col < c.ColStop; col++) { vs[c.RowStart, col] += t; vs[c.RowStop, col] += b; }
+            int top = c.RowStart * (rows / c.Rows), bottom = c.RowStop * (rows / c.Rows);
+            int left = c.ColStart * (cols / c.Cols), right = c.ColStop * (cols / c.Cols);
+            for (int row = top; row < bottom; row++) { hs[row, left] += l; hs[row, right] += r; }
+            for (int col = left; col < right; col++) { vs[top, col] += t; vs[bottom, col] += b; }
         }
         double W = WidthPx, H = HeightPx;
         double Max(Func<IEnumerable<double>> f) => f().DefaultIfEmpty(0).Max();
@@ -163,13 +169,13 @@ public sealed class Figure
         if (cols > 1)
         {
             double hspace = Max(() => Enumerable.Range(0, rows).SelectMany(i => Enumerable.Range(1, cols - 1).Select(j => hs[i, j]))) + wPad;
-            double wAxes = ((p.Right - p.Left) * W - hspace * (cols - 1)) / cols;
+            double wAxes = ((p.Right - p.Left) * W - hspace * (fineCols - 1)) / fineCols;
             if (wAxes > 0) p.WSpace = hspace / wAxes;
         }
         if (rows > 1)
         {
             double vspace = Max(() => Enumerable.Range(1, rows - 1).SelectMany(i => Enumerable.Range(0, cols).Select(j => vs[i, j]))) + hPad;
-            double hAxes = ((p.Top - p.Bottom) * H - vspace * (rows - 1)) / rows;
+            double hAxes = ((p.Top - p.Bottom) * H - vspace * (fineRows - 1)) / fineRows;
             if (hAxes > 0) p.HSpace = vspace / hAxes;
         }
         PlaceAll();

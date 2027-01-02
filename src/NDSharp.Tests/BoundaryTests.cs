@@ -35,6 +35,7 @@ public partial class BoundaryTests
         ["NDSharp/Fft.cs"] = "the dynamic face: complex arrays are stored as System.Numerics.Complex, frequencies are float64",
         ["NDSharp/Generator.cs"] = "random draws",
         ["NDSharp/GeneratorDistributions.cs"] = "random draws",
+        ["NDSharp/LegacyRandomState.cs"] = "the doubles and Gaussians of numpy's legacy RandomState",
         ["NDSharp/KernelPath.cs"] = "quantile probabilities and histogram edges, float64 in NumPy",
         ["NDSharp/NDArray.cs"] = "the dynamic array: scalars in and out",
         ["NDSharp/Random.cs"] = "random draws",

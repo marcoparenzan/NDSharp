@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <PackageId>NDSharp.Science</PackageId>
-    <Version>0.1.0-net11-preview.6</Version>
+    <Version>0.1.0-net11-preview.7</Version>
     <Authors>Marco Parenzan</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>Short functions for science notebooks in C#: plots over NDSharp.Plot, ODEs, roots, quadrature, linear algebra, FFT, circuits and schematics, sound.</Description>

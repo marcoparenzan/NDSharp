@@ -43,6 +43,10 @@ public static partial class Lab
         CurrentAxes.Add(new Line2D(x, y, Paint(color)) { LineWidth = width, LineStyle = line.Length == 0 ? "None" : line, Marker = marker == default ? null : marker.ToString(), MarkerSize = markerSize, Label = label });
     }
 
+    /// <summary>The points alone, without a line. Marker: "o", "x", "+", "s", "^" or "*".</summary>
+    public static void Scatter(double[] x, double[] y, string? color = null, double markerSize = 6, string marker = "o", string? label = null)
+        => Plot(x, y, color, style: marker, label: label, markerSize: markerSize);
+
     public static void Semilogx(double[] x, double[] y, string? color = null, double width = 1.5, string style = "-", string? label = null, double markerSize = 6)
     { Plot(x, y, color, width, style, label, markerSize); CurrentAxes.XScale = "log"; }
 
@@ -112,7 +116,9 @@ public static partial class Lab
     public static void ShowFigure()
     {
         if (figure is null) return;
-        figure.Tight = figure.Axes.Count(a => a.Cell is not null) > 1;
+        // a single panel keeps the default margins, which in a low figure are too small for the x label
+        int panels = figure.Axes.Count(a => a.Cell is not null);
+        figure.Tight = panels > 1 || (panels == 1 && figure.HeightIn < 4);
         Display.Image(figure.RenderPng());
         figure = null;
         axes = null;
